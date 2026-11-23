@@ -1,0 +1,38 @@
+import 'package:intl/intl.dart';
+
+import '../../data/models/birth_profile.dart';
+
+abstract final class Fmt {
+  static String latitude(double v) =>
+      '${_dms(v.abs())} ${v >= 0 ? 'N' : 'S'}';
+
+  static String longitude(double v) =>
+      '${_dms(v.abs())} ${v >= 0 ? 'E' : 'W'}';
+
+  /// 22.5626 -> 22°33'45"
+  static String _dms(double v) {
+    var totalSec = (v * 3600).round();
+    final d = totalSec ~/ 3600;
+    totalSec %= 3600;
+    final m = totalSec ~/ 60, s = totalSec % 60;
+    return '$d°${m.toString().padLeft(2, '0')}\'${s.toString().padLeft(2, '0')}"';
+  }
+
+  /// "12 May 1990"
+  static String date(CivilDateTime c) {
+    // Only used for month name lookup; components come from c directly.
+    final month = DateFormat.MMM().format(DateTime.utc(2000, c.month, 1));
+    return '${c.day} $month ${c.year}';
+  }
+
+  /// "02:30 PM"
+  static String time(CivilDateTime c, {bool withSeconds = false}) {
+    final h12 = c.hour % 12 == 0 ? 12 : c.hour % 12;
+    final ampm = c.hour < 12 ? 'AM' : 'PM';
+    String p(int v) => v.toString().padLeft(2, '0');
+    return '${p(h12)}:${p(c.minute)}${withSeconds ? ':${p(c.second)}' : ''} $ampm';
+  }
+
+  static String birthLine(BirthProfile p) =>
+      '${date(p.birth)}, ${p.timeUnknown ? 'time unknown' : time(p.birth)}';
+}

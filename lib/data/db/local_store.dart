@@ -1,0 +1,67 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:hive_ce/hive_ce.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../models/birth_profile.dart';
+
+/// On-device storage. Birth data never leaves the phone.
+///
+/// Boxes:
+/// * `profiles` - profile id -> JSON string
+/// * `settings` - simple key/value app settings
+class LocalStore {
+  LocalStore._(this._profiles, this._settings);
+
+  final Box<String> _profiles;
+  final Box<dynamic> _settings;
+
+  /// Opens the app's boxes in the private app-support directory
+  /// (IndexedDB on web).
+  static Future<LocalStore> open() async {
+    final path = kIsWeb ? null : '${(await getApplicationSupportDirectory()).path}/grahavani';
+    return openAt(path);
+  }
+
+  /// Opens the boxes at [path]. Also used by tests with a temp directory.
+  static Future<LocalStore> openAt(String? path) async {
+    Hive.init(path);
+    return LocalStore._(
+      await Hive.openBox<String>('profiles'),
+      await Hive.openBox<dynamic>('settings'),
+    );
+  }
+
+  // ---- profiles ----
+  List<BirthProfile> loadProfiles() {
+    final list = <BirthProfile>[];
+    for (final raw in _profiles.values) {
+      try {
+        list.add(BirthProfile.fromJson(jsonDecode(raw) as Map<String, dynamic>));
+      } catch (_) {
+        // Skip corrupted entries instead of crashing the app.
+      }
+    }
+    list.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    return list;
+  }
+
+  Future<void> saveProfile(BirthProfile p) =>
+      _profiles.put(p.id, jsonEncode(p.toJson()));
+
+  Future<void> deleteProfile(String id) => _profiles.delete(id);
+
+  // ---- settings ----
+  T? getSetting<T>(String key) => _settings.get(key) as T?;
+
+  Future<void> setSetting(String key, Object? value) =>
+      value == null ? _settings.delete(key) : _settings.put(key, value);
+}
+
+abstract final class SettingKeys {
+  static const onboardingDone = 'onboardingDone';
+  static const activeProfileId = 'activeProfileId';
+  static const themeMode = 'themeMode'; // system | light | dark
+  static const chartStyle = 'chartStyle'; // north | south
+}

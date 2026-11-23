@@ -1,0 +1,12 @@
+# Normalise text files, keep binaries untouched.
+* text=auto
+
+*.pdf binary
+*.zip binary
+*.png binary
+*.jpg binary
+*.jar binary
+*.ico binary
+
+# Data assets must keep LF line endings on every platform.
+assets/data/*.tsv text eol=lf
