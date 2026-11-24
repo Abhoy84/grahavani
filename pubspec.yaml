@@ -69,6 +69,7 @@ flutter:
 
   assets:
     - assets/data/cities.tsv
+    - assets/data/ephemeris.bin
 
   # To add assets to your application, add an assets section, like this:
   # assets:

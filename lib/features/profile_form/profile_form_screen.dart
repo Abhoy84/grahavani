@@ -88,7 +88,7 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
     final picked = await showDatePicker(
       context: context,
       initialDate: d == null ? DateTime(1995, 1, 1) : DateTime(d.year, d.month, d.day),
-      firstDate: DateTime(1800),
+      firstDate: DateTime(1850),
       lastDate: now,
       helpText: 'Date of birth',
       initialEntryMode: DatePickerEntryMode.calendar,

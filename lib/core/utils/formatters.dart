@@ -18,6 +18,21 @@ abstract final class Fmt {
     return '$d°${m.toString().padLeft(2, '0')}\'${s.toString().padLeft(2, '0')}"';
   }
 
+  /// Degrees within a sign as 12°34'56".
+  static String dms(double degrees) {
+    var total = (degrees * 3600).round();
+    final d = total ~/ 3600;
+    total %= 3600;
+    return '$d°${(total ~/ 60).toString().padLeft(2, '0')}\''
+        '${(total % 60).toString().padLeft(2, '0')}"';
+  }
+
+  /// Date of a UTC instant as seen on the birth-place clock, e.g. "3 Jul 2031".
+  static String utcDate(DateTime utc, Duration offset) {
+    final t = utc.add(offset);
+    return '${t.day} ${DateFormat.MMM().format(DateTime.utc(2000, t.month, 1))} ${t.year}';
+  }
+
   /// "12 May 1990"
   static String date(CivilDateTime c) {
     // Only used for month name lookup; components come from c directly.
