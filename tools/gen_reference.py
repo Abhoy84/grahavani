@@ -95,6 +95,31 @@ def vimshottari(birth_utc, moon_lon):
     }
 
 
+def sun_events(naive_local, tzname, lat, lon):
+    """Sunrise / sunset (JD UT) for the civil local day, from Swiss Ephemeris."""
+    midnight = naive_local.replace(hour=0, minute=0, second=0).replace(tzinfo=ZoneInfo(tzname))
+    jd0 = jd_of(midnight.astimezone(timezone.utc))
+    out = {}
+    for key, flag in (("sunrise", swe.CALC_RISE), ("sunset", swe.CALC_SET)):
+        res, t = swe.rise_trans(jd0, swe.SUN, flag, (lon, lat, 0), 1013.25, 15.0, swe.FLG_MOSEPH)
+        out[key] = t[0] if res == 0 else None
+    return out
+
+
+def panchang(sun_lon, moon_lon, jd_birth, ev, local_date):
+    diff = (moon_lon - sun_lon) % 360
+    # Vedic weekday: day starts at sunrise; before sunrise it is still the previous day.
+    d = local_date
+    if ev["sunrise"] is not None and jd_birth < ev["sunrise"]:
+        d = d - timedelta(days=1)
+    return {
+        "tithi": int(diff // 12) + 1,           # 1..30
+        "karanaIndex": int(diff // 6),          # 0..59
+        "yoga": int(((sun_lon + moon_lon) % 360) // (360 / 27)),
+        "vara": (d.weekday() + 1) % 7,          # 0 = Sunday
+    }
+
+
 random.seed(20261124)
 
 # ---- 1. random planet positions ----
@@ -147,6 +172,9 @@ for name, local, tzname, lat, lon in CASES:
                        "pada": int((v["lon"] % (360 / 27)) // (360 / 108)) + 1,
                        "navamsa": navamsa_sign(v["lon"])} for k, v in bodies.items()},
         "dasha": vimshottari(utc.replace(tzinfo=None), moon),
+        "sun": sun_events(naive, tzname, lat, lon),
+        "panchang": panchang(bodies["sun"]["lon"], moon, jd, sun_events(naive, tzname, lat, lon),
+                             naive.date()),
     })
 
 json.dump({"positions": positions, "ascendants": ascendants, "charts": charts},

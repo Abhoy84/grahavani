@@ -33,6 +33,14 @@ abstract final class Fmt {
     return '${t.day} ${DateFormat.MMM().format(DateTime.utc(2000, t.month, 1))} ${t.year}';
   }
 
+  /// Clock time of a UTC instant on the birth-place clock, e.g. "04:58 AM".
+  static String clock(DateTime utc, Duration offset) {
+    final t = utc.add(offset);
+    final h12 = t.hour % 12 == 0 ? 12 : t.hour % 12;
+    return '${h12.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')} '
+        '${t.hour < 12 ? 'AM' : 'PM'}';
+  }
+
   /// "12 May 1990"
   static String date(CivilDateTime c) {
     // Only used for month name lookup; components come from c directly.

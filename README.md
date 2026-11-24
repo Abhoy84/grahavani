@@ -17,9 +17,9 @@ The full project plan is in [docs/Vedic_Astrology_App_Plan.pdf](docs/Vedic_Astro
 |---|---|---|
 | 1 | Foundation: theme, navigation, onboarding, birth details form, offline city + historical time zone search, saved profiles | Done |
 | 2 | Calculation engine: planets, Lagna, nakshatras, D1/D9, Vimshottari Dasha | Done |
-| 3 | Kundli screens: North/South charts, planet table, dasha timeline, Panchang | Next |
-| 4 | AI Astrologer chat (Gemini free tier via Firebase AI Logic), voice input | Planned |
-| 5 | Doshas, daily horoscope, profile extras | Planned |
+| 3 | Kundli screens: North/South charts, planet table, dasha timeline, birth Panchang, Avakhada | Done |
+| 4 | AI Astrologer chat (Gemini free tier via Firebase AI Logic), voice input | Next |
+| 5 | Doshas, daily horoscope, rule-based interpretations, profile extras | Planned |
 | 6 | Play Store launch | Planned |
 
 ## Run
