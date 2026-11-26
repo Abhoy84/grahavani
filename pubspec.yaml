@@ -35,7 +35,6 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   speech_to_text: ^7.3.0
-  google_generative_ai: ^0.4.7
   permission_handler: ^11.3.1
   flutter_riverpod: ^3.5.0
   go_router: ^18.1.4
@@ -44,6 +43,12 @@ dependencies:
   uuid: ^4.6.0
   intl: ^0.20.2
   path_provider: ^2.1.6
+  firebase_core: ^5.2.0
+  firebase_ai: ^5.2.0
+  firebase_app_check: ^0.5.2
+  firebase_remote_config: ^7.1.0
+  cloud_firestore: ^7.2.0
+  google_generative_ai: ^0.4.7
 
 dev_dependencies:
   flutter_test:

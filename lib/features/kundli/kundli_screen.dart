@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../astro/ephemeris/ephemeris.dart';
+import '../../core/theme/app_theme.dart';
 import '../../data/kundli_providers.dart';
 import '../../data/providers.dart';
+import '../../widgets/cosmic/cosmic.dart';
 import '../../widgets/empty_profile_prompt.dart';
 import 'basic_tab.dart';
 import 'charts_tab.dart';
@@ -21,29 +23,49 @@ class KundliScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(activeProfileProvider);
     final bundle = ref.watch(kundliProvider);
+    final c = Celestial.of(context);
 
     if (profile == null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Kundli')),
+      return CosmicScaffold(
+        appBar: AppBar(title: const Text('Janma Kundli')),
         body: const EmptyProfilePrompt(),
       );
     }
 
     return DefaultTabController(
       length: _tabs.length,
-      child: Scaffold(
+      child: CosmicScaffold(
         appBar: AppBar(
-          title: Text('Kundli - ${profile.name}'),
+          toolbarHeight: 64,
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'JANMA KUNDLI',
+                style: TextStyle(
+                  color: c.gold,
+                  fontSize: 11,
+                  letterSpacing: 2.6,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(profile.name, overflow: TextOverflow.ellipsis),
+            ],
+          ),
           bottom: TabBar(tabs: [for (final t in _tabs) Tab(text: t)]),
         ),
         body: bundle.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () =>
+              Center(child: CircularProgressIndicator(color: c.gold)),
           error: (e, _) => ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              NoticeCard(e is EphemerisRangeException
-                  ? '${e.toString()} Please check the birth date.'
-                  : 'Could not calculate the kundli: $e'),
+              NoticeCard(
+                e is EphemerisRangeException
+                    ? '${e.toString()} Please check the birth date.'
+                    : 'Could not calculate the kundli: $e',
+              ),
             ],
           ),
           data: (b) => b == null

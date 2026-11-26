@@ -91,6 +91,12 @@ class TimezoneService {
     );
   }
 
+  /// Clock offset in force in zone [timezoneId] at the UTC instant [utc].
+  static Duration offsetAt(String timezoneId, DateTime utc) {
+    ensureInitialized();
+    return tz.TZDateTime.from(utc, tz.getLocation(timezoneId)).timeZoneOffset;
+  }
+
   static ResolvedBirthTime resolveProfile(BirthProfile p) => resolve(
         local: p.birth,
         timezoneId: p.place.timezoneId,

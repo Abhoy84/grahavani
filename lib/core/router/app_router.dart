@@ -7,8 +7,10 @@ import '../../features/chat/chat_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/home/home_shell.dart';
 import '../../features/kundli/kundli_screen.dart';
+import '../../features/milan/milan_screen.dart';
 import '../../features/more/more_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
+import '../../features/panchang/panchang_screen.dart';
 import '../../features/profile_form/profile_form_screen.dart';
 import '../../features/profiles/profiles_screen.dart';
 
@@ -20,6 +22,8 @@ abstract final class Routes {
   static const profiles = '/profiles';
   static const more = '/more';
   static const newProfile = '/profile/new';
+  static const panchang = '/panchang';
+  static const milan = '/milan';
   static String editProfile(String id) => '/profile/$id/edit';
 }
 
@@ -49,6 +53,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) =>
             ProfileFormScreen(isFirstProfile: state.uri.queryParameters['first'] == '1'),
       ),
+      GoRoute(path: Routes.panchang, builder: (_, _) => const PanchangScreen()),
+      GoRoute(path: Routes.milan, builder: (_, _) => const MilanScreen()),
       GoRoute(
         path: '/profile/:id/edit',
         builder: (_, state) => ProfileFormScreen(profileId: state.pathParameters['id']),

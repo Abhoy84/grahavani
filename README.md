@@ -18,8 +18,8 @@ The full project plan is in [docs/Vedic_Astrology_App_Plan.pdf](docs/Vedic_Astro
 | 1 | Foundation: theme, navigation, onboarding, birth details form, offline city + historical time zone search, saved profiles | Done |
 | 2 | Calculation engine: planets, Lagna, nakshatras, D1/D9, Vimshottari Dasha | Done |
 | 3 | Kundli screens: North/South charts, planet table, dasha timeline, birth Panchang, Avakhada | Done |
-| 4 | AI Astrologer chat (Gemini free tier via Firebase AI Logic), voice input | Next |
-| 5 | Doshas, daily horoscope, rule-based interpretations, profile extras | Planned |
+| 4 | AI Astrologer chat (Gemini free tier via Firebase AI Logic), voice input | Done (needs Firebase setup, see docs/FIREBASE_SETUP.md) |
+| 5 | Doshas, daily horoscope, rule-based interpretations, profile extras | Next |
 | 6 | Play Store launch | Planned |
 
 ## Run
@@ -39,11 +39,14 @@ lib/
   astro/       pure-Dart calculation engine (no Flutter): ephemeris reader, ayanamsa,
                ascendant, nakshatra/dasha/dignity/navamsa, KundliBuilder
   features/    onboarding, profile_form, home, kundli, chat, profiles, more
-  services/    voice (speech_to_text), AI (to be rewritten in Phase 4)
+  services/    voice input (speech_to_text); ai/ = AI Astrologer (chart summary, prompt,
+               Gemini via Firebase AI Logic)
   widgets/     shared widgets
 assets/data/cities.tsv      offline city list
 assets/data/ephemeris.bin   compact planet table, 1850-2150 (see below)
 tools/                      Python scripts that generate the assets and test fixtures
+firebase/firestore.rules    Firestore rules for AI reply reports
+docs/FIREBASE_SETUP.md      how to connect the AI Astrologer (free Spark plan)
 test/                       unit and widget tests
 ```
 
@@ -65,6 +68,17 @@ full charts including Vimshottari dasha dates from an independent implementation
 
 To regenerate the data: `pip install numpy skyfield pyswisseph tzdata`, download
 `de440s.bsp` from NASA NAIF, then run the scripts in `tools/`.
+
+## AI Astrologer
+
+The chat sends Gemini only a summary of the calculated chart (planets, houses,
+dasha periods, today's transits) plus recent messages - never the name, gender,
+birth date, time or place. Replies stream into the chat; each person gets a
+daily number of free questions (Remote Config `ai_daily_free_messages`, default
+10). The model is set by Remote Config `ai_model` (default `gemini-3.8-flash`).
+Users can report any AI reply; reports go to Firestore `ai_reports`. Without
+Firebase configured, the chat shows a "not connected" notice and the rest of the
+app works normally. Setup: [docs/FIREBASE_SETUP.md](docs/FIREBASE_SETUP.md).
 
 ## Credits
 

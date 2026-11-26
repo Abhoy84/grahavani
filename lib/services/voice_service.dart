@@ -51,11 +51,13 @@ class VoiceService {
       onResult: (result) {
         onResult(result.recognizedWords, result.finalResult);
       },
-      listenFor: const Duration(seconds: 30),
-      pauseFor: const Duration(seconds: 3),
-      partialResults: true,
-      cancelOnError: true,
-      listenMode: ListenMode.search,
+      listenFor: const Duration(seconds: 60),
+      pauseFor: const Duration(seconds: 4),
+      listenOptions: SpeechListenOptions(
+        partialResults: true,
+        cancelOnError: true,
+        listenMode: ListenMode.dictation,
+      ),
     );
   }
 

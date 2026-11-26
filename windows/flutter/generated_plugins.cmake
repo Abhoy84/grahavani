@@ -3,6 +3,11 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
+  cloud_firestore
+  firebase_app_check
+  firebase_auth
+  firebase_core
+  firebase_remote_config
   permission_handler_windows
   speech_to_text_windows
 )

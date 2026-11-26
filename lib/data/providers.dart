@@ -41,6 +41,7 @@ class ProfilesNotifier extends Notifier<List<BirthProfile>> {
 
   Future<void> delete(String id) async {
     await _store.deleteProfile(id);
+    await _store.deleteChat(id);
     state = state.where((p) => p.id != id).toList();
     if (ref.read(activeProfileIdProvider) == id) {
       await ref
@@ -114,7 +115,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
       onboardingDone: s.getSetting<bool>(SettingKeys.onboardingDone) ?? false,
       themeMode: ThemeMode.values.firstWhere(
         (m) => m.name == s.getSetting<String>(SettingKeys.themeMode),
-        orElse: () => ThemeMode.system,
+        orElse: () => ThemeMode.dark,
       ),
       chartStyle: ChartStyle.values.firstWhere(
         (c) => c.name == s.getSetting<String>(SettingKeys.chartStyle),

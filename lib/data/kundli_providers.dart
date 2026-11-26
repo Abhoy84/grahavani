@@ -13,7 +13,8 @@ import 'providers.dart';
 final ephemerisProvider = FutureProvider<Ephemeris>((ref) async {
   final data = await rootBundle.load('assets/data/ephemeris.bin');
   return Ephemeris.fromBytes(
-      data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes));
+    data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+  );
 });
 
 /// Everything the Kundli screens show for one profile.
@@ -69,4 +70,46 @@ final kundliProvider = FutureProvider<KundliBundle?>((ref) async {
   if (profile == null) return null;
   final eph = await ref.watch(ephemerisProvider.future);
   return buildKundliForProfile(profile, eph);
+});
+
+/// The sky right now at the active profile's birth place: current planet
+/// positions (transits) and today's Panchang.
+class TodaySky {
+  const TodaySky({
+    required this.kundli,
+    required this.panchang,
+    required this.utcOffset,
+    required this.placeName,
+  });
+
+  final Kundli kundli;
+  final Panchang panchang;
+  final Duration utcOffset;
+  final String placeName;
+}
+
+final todaySkyProvider = FutureProvider<TodaySky?>((ref) async {
+  final profile = ref.watch(activeProfileProvider);
+  if (profile == null) return null;
+  final eph = await ref.watch(ephemerisProvider.future);
+  final now = DateTime.now().toUtc();
+  final p = profile.place;
+  final offset = profile.utcOffsetOverrideMinutes != null
+      ? Duration(minutes: profile.utcOffsetOverrideMinutes!)
+      : TimezoneService.offsetAt(p.timezoneId, now);
+  final kundli = KundliBuilder(
+    eph,
+  ).build(birthUtc: now, latitude: p.latitude, longitudeEast: p.longitude);
+  return TodaySky(
+    kundli: kundli,
+    panchang: Panchang.forKundli(
+      kundli: kundli,
+      ephemeris: eph,
+      latitude: p.latitude,
+      longitudeEast: p.longitude,
+      utcOffset: offset,
+    ),
+    utcOffset: offset,
+    placeName: p.name.split(',').first,
+  );
 });

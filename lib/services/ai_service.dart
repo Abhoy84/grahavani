@@ -1,43 +1,331 @@
+import 'dart:async';
+
 import 'package:google_generative_ai/google_generative_ai.dart';
-import 'package:flutter/foundation.dart';
 
-class AIService {
-  // IMPORTANT: Replace with your actual Gemini API Key
-  static const String _apiKey = 'REPLACE_WITH_YOUR_GEMINI_API_KEY';
-  late final GenerativeModel _model;
+/// One message of an AI Astrologer conversation.
+class ChatTurn {
+  const ChatTurn({
+    required this.fromUser,
+    required this.text,
+    required this.at,
+  });
 
-  AIService() {
-    _model = GenerativeModel(
-      model: 'gemini-1.5-flash',
-      apiKey: _apiKey,
+  final bool fromUser;
+  final String text;
+  final DateTime at;
+
+  Map<String, dynamic> toJson() => {
+    'u': fromUser,
+    't': text,
+    'at': at.toUtc().toIso8601String(),
+  };
+
+  factory ChatTurn.fromJson(Map<String, dynamic> j) => ChatTurn(
+    fromUser: j['u'] as bool,
+    text: j['t'] as String,
+    at: DateTime.parse(j['at'] as String),
+  );
+}
+
+/// Friendly texts for every failure the chat can show.
+abstract final class AstrologerMessages {
+  static const busy =
+      'So many people are consulting the stars right now. '
+      'Please tap Try again in a moment.';
+  static const offline =
+      'You seem to be offline. Please check your internet connection and try again.';
+  static const quota =
+      'The AI Astrologer is taking a short rest after many questions. '
+      'Please try again in a few minutes.';
+  static const blocked =
+      'I could not answer that one. Please try asking it in a different way.';
+  static const badKey =
+      'The AI Astrologer could not connect with the current key. '
+      'Please check the AI Astrologer key in Settings.';
+  static const region =
+      'The AI Astrologer is not available in your region yet.';
+  static const slow =
+      'The stars are taking longer than usual to answer. Please try again in a moment.';
+  static const general =
+      'Something went wrong while reading your chart. Please try again.';
+}
+
+/// A failure the chat can show to the user as is.
+class AstrologerException implements Exception {
+  const AstrologerException(this.message, {this.badKey = false});
+
+  final String message;
+
+  /// True when the API key was rejected, so the UI can offer to change it.
+  final bool badKey;
+
+  @override
+  String toString() => message;
+}
+
+/// Answers questions about one chart. Swappable for tests.
+abstract interface class AstrologerBackend {
+  /// Streams the answer as it is written: each event is the WHOLE answer so
+  /// far (not just the new words), so a backend can start over (for example
+  /// with another model) and the screen simply shows the new text.
+  Stream<String> reply({
+    required String chartContext,
+    required List<ChatTurn> history,
+    required String question,
+  });
+}
+
+/// Streams one answer from [model]; the seam tests use to fake Gemini.
+typedef ModelCall =
+    Stream<String> Function(
+      String model,
+      String chartContext,
+      List<ChatTurn> history,
+      String question,
+    );
+
+/// Gemini (Google AI) backend that falls back through several free models.
+///
+/// Free Gemini models are often overloaded ("high demand", 503) or hit their
+/// per-model rate limits. Each request walks [models] until one answers, and
+/// the model that last worked is tried first next time.
+class GeminiAstrologer implements AstrologerBackend {
+  GeminiAstrologer(
+    this.apiKey, {
+    String? model,
+    ModelCall? call,
+    this.firstReplyTimeout = const Duration(seconds: 30),
+  }) : _requested = model ?? (_modelOverride.isEmpty ? null : _modelOverride),
+       _call = call;
+
+  final String apiKey;
+  final String? _requested;
+  final ModelCall? _call;
+
+  /// How long to wait for a model's first words before trying the next one.
+  final Duration firstReplyTimeout;
+
+  /// Free models in order of preference. The lite models answer reliably on
+  /// the free tier; the larger flash models are often busy, so they come last.
+  static const fallbackModels = [
+    'gemini-3.5-flash-lite',
+    'gemini-flash-lite-latest',
+    'gemini-3.1-flash-lite',
+    'gemini-3.8-flash',
+    'gemini-3.5-flash',
+  ];
+
+  static const _modelOverride = String.fromEnvironment('GEMINI_MODEL');
+
+  /// The model that answered last (tried first next time), and replacements
+  /// Google named for retired models.
+  static String? _lastGood;
+  static final _replacements = <String, String>{};
+
+  /// For tests.
+  static void resetMemory() {
+    _lastGood = null;
+    _replacements.clear();
+  }
+
+  /// Models to try for the next request, best bet first, no duplicates.
+  List<String> get models {
+    final list = <String>[
+      ?_requested,
+      ?_lastGood,
+      for (final m in fallbackModels) _replacements[m] ?? m,
+    ];
+    final seen = <String>{};
+    return [
+      for (final m in list)
+        if (seen.add(m)) m,
+    ];
+  }
+
+  /// The model tried first.
+  String get model => models.first;
+
+  /// The replacement model Google suggests in a "model no longer available"
+  /// message ("...use models/gemini-3.8-flash..."), if any.
+  static String? suggestedModel(String message, {required String current}) {
+    for (final m in RegExp(
+      r'models/([A-Za-z0-9][\w.-]*[A-Za-z0-9])',
+    ).allMatches(message)) {
+      final name = m.group(1)!;
+      if (name != current) return name;
+    }
+    return null;
+  }
+
+  /// Only the most recent turns are sent, to keep requests small and fast.
+  static const maxHistory = 20;
+
+  static String systemPrompt(String chartContext) => '''
+You are "Grahavani Jyotishi", a warm, wise and experienced Vedic (Jyotish) astrologer inside the Grahavani app.
+
+Rules:
+- Base every answer on the chart data below. Mention the specific placements, houses, nakshatras, dashas or transits that lead to your reading, so the user can see why.
+- Use only these facts. Never invent planet positions, degrees, yogas or dates that cannot be derived from them. If something needs data you do not have (another person's chart, an exact event date, a chart not listed), say so briefly.
+- Use classical Parashari principles: house lordships, dignity, aspects (graha drishti), conjunctions, Vimshottari dasha and gochara (transits from Moon and Lagna).
+- Give timing in terms of the dasha periods and transits listed.
+- Be encouraging and balanced: describe tendencies and possibilities, never certain doom. Do not predict death, serious illness or disasters.
+- For health, legal or money decisions, add one short line that astrology is guidance and a qualified professional should be consulted.
+- Remedies, when relevant, should be simple and safe: mantra, charity, fasting, lifestyle; gemstones only with a caution to consult an astrologer first.
+- Reply in the user's language (English, Hindi, Bengali, Hinglish...). Keep answers focused: usually 120-250 words, using short paragraphs, **bold** for key points and "- " bullet lists. No tables.
+- Politely decline questions unrelated to astrology, spirituality or the user's life guidance.
+
+CHART DATA
+$chartContext''';
+
+  @override
+  Stream<String> reply({
+    required String chartContext,
+    required List<ChatTurn> history,
+    required String question,
+  }) async* {
+    final queue = [...models];
+    final tried = <String>{};
+    String? lastError;
+    var timedOut = false;
+
+    while (queue.isNotEmpty) {
+      final current = queue.removeAt(0);
+      if (!tried.add(current)) continue;
+      final answer = StringBuffer();
+      try {
+        final call = _call ?? _stream;
+        await for (final piece in call(
+          current,
+          chartContext,
+          history,
+          question,
+        ).timeout(firstReplyTimeout)) {
+          answer.write(piece);
+          yield answer.toString();
+        }
+        _lastGood = current;
+        return;
+      } on InvalidApiKey {
+        throw const AstrologerException(
+          AstrologerMessages.badKey,
+          badKey: true,
+        );
+      } on UnsupportedUserLocation {
+        throw const AstrologerException(AstrologerMessages.region);
+      } on GenerativeAIException catch (e) {
+        if (_isModelError(e.message)) {
+          // Retired model: use the replacement Google names, if any.
+          final next = suggestedModel(e.message, current: current);
+          if (next != null) {
+            _replacements[current] = next;
+            queue.insert(0, next);
+          }
+        } else if (!_isBusy(e.message)) {
+          throw _friendly(e.message);
+        }
+        // Busy, even halfway through an answer: the next model starts over.
+        if (_lastGood == current) _lastGood = null;
+        lastError = e.message;
+      } on TimeoutException {
+        if (_lastGood == current) _lastGood = null;
+        timedOut = true;
+      } on AstrologerException {
+        rethrow;
+      } catch (e) {
+        final s = '$e'.toLowerCase();
+        if (_isOffline(s))
+          throw const AstrologerException(AstrologerMessages.offline);
+        if (!_isBusy(s))
+          throw const AstrologerException(AstrologerMessages.general);
+        if (_lastGood == current) _lastGood = null;
+        lastError = s;
+      }
+    }
+
+    // Every model failed.
+    final m = lastError?.toLowerCase() ?? '';
+    if (m.contains('quota') || m.contains('exhausted') || m.contains('429')) {
+      throw const AstrologerException(AstrologerMessages.quota);
+    }
+    throw AstrologerException(
+      timedOut && lastError == null
+          ? AstrologerMessages.slow
+          : AstrologerMessages.busy,
     );
   }
 
-  Future<String> processSearch(String query) async {
-    if (_apiKey == 'REPLACE_WITH_YOUR_GEMINI_API_KEY') {
-      return 'AI Integration: Please provide a Gemini API Key in lib/services/ai_service.dart to enable intelligent search features.';
-    }
+  static bool _isOffline(String s) =>
+      s.contains('socket') ||
+      s.contains('failed host lookup') ||
+      s.contains('network') ||
+      s.contains('connection');
 
-    try {
-      final prompt = '''
-      The user said: "$query" for a search in an electronics/gadget store.
-      
-      Tasks:
-      1. Correct any speech-to-text misinterpretations.
-      2. Identify the core product or category being searched.
-      3. If it's a specific product, provide a refined search term.
-      4. If it's a general question about gadgets, provide a one-sentence summary.
-      
-      Constraint: Keep the response under 20 words.
-      ''';
+  /// Overloaded or rate-limited: worth trying another model.
+  static bool _isBusy(String message) {
+    final m = message.toLowerCase();
+    return m.contains('high demand') ||
+        m.contains('overloaded') ||
+        m.contains('unavailable') ||
+        m.contains('503') ||
+        m.contains('500') ||
+        m.contains('internal') ||
+        m.contains('quota') ||
+        m.contains('rate') ||
+        m.contains('exhausted') ||
+        m.contains('429') ||
+        m.contains('try again');
+  }
 
-      final content = [Content.text(prompt)];
-      final response = await _model.generateContent(content);
-      
-      return response.text?.trim() ?? "Sorry, I couldn't process that.";
-    } catch (e) {
-      debugPrint('AI Error: $e');
-      return 'AI Error: $e';
+  Stream<String> _stream(
+    String modelName,
+    String chartContext,
+    List<ChatTurn> history,
+    String question,
+  ) async* {
+    final gm = GenerativeModel(
+      model: modelName,
+      apiKey: apiKey,
+      systemInstruction: Content.system(systemPrompt(chartContext)),
+      generationConfig: GenerationConfig(
+        temperature: 0.7,
+        maxOutputTokens: 2048,
+      ),
+    );
+    final recent = history.length > maxHistory
+        ? history.sublist(history.length - maxHistory)
+        : history;
+    final chat = gm.startChat(
+      history: [
+        for (final t in recent)
+          t.fromUser ? Content.text(t.text) : Content.model([TextPart(t.text)]),
+      ],
+    );
+    await for (final r in chat.sendMessageStream(Content.text(question))) {
+      final piece = r.text;
+      if (piece != null && piece.isNotEmpty) yield piece;
     }
+  }
+
+  static bool _isModelError(String message) {
+    final m = message.toLowerCase();
+    return m.contains('model') &&
+        (m.contains('not found') ||
+            m.contains('no longer available') ||
+            m.contains('not supported') ||
+            m.contains('deprecated'));
+  }
+
+  static AstrologerException _friendly(String message) {
+    final m = message.toLowerCase();
+    if (m.contains('quota') || m.contains('exhausted')) {
+      return const AstrologerException(AstrologerMessages.quota);
+    }
+    if (m.contains('blocked') || m.contains('safety')) {
+      return const AstrologerException(AstrologerMessages.blocked);
+    }
+    if (m.contains('api key') || m.contains('api_key')) {
+      return const AstrologerException(AstrologerMessages.badKey, badKey: true);
+    }
+    return const AstrologerException(AstrologerMessages.general);
   }
 }

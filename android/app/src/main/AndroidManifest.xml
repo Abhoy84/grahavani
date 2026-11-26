@@ -47,5 +47,9 @@
         <intent>
             <action android:name="android.intent.action.RECOGNIZE_SPEECH" />
         </intent>
+        <!-- Needed on Android 11+ for speech_to_text to find the recogniser. -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
     </queries>
 </manifest>

@@ -11,11 +11,13 @@ import '../models/birth_profile.dart';
 /// Boxes:
 /// * `profiles` - profile id -> JSON string
 /// * `settings` - simple key/value app settings
+/// * `chats` - profile id -> JSON list of AI Astrologer messages
 class LocalStore {
-  LocalStore._(this._profiles, this._settings);
+  LocalStore._(this._profiles, this._settings, this._chats);
 
   final Box<String> _profiles;
   final Box<dynamic> _settings;
+  final Box<String> _chats;
 
   /// Opens the app's boxes in the private app-support directory
   /// (IndexedDB on web).
@@ -30,6 +32,7 @@ class LocalStore {
     return LocalStore._(
       await Hive.openBox<String>('profiles'),
       await Hive.openBox<dynamic>('settings'),
+      await Hive.openBox<String>('chats'),
     );
   }
 
@@ -52,6 +55,22 @@ class LocalStore {
 
   Future<void> deleteProfile(String id) => _profiles.delete(id);
 
+  // ---- AI chat history ----
+  List<Map<String, dynamic>> loadChat(String profileId) {
+    final raw = _chats.get(profileId);
+    if (raw == null) return const [];
+    try {
+      return (jsonDecode(raw) as List).cast<Map<String, dynamic>>();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> saveChat(String profileId, List<Map<String, dynamic>> messages) =>
+      messages.isEmpty ? _chats.delete(profileId) : _chats.put(profileId, jsonEncode(messages));
+
+  Future<void> deleteChat(String profileId) => _chats.delete(profileId);
+
   // ---- settings ----
   T? getSetting<T>(String key) => _settings.get(key) as T?;
 
@@ -64,4 +83,5 @@ abstract final class SettingKeys {
   static const activeProfileId = 'activeProfileId';
   static const themeMode = 'themeMode'; // system | light | dark
   static const chartStyle = 'chartStyle'; // north | south
+  static const geminiApiKey = 'geminiApiKey';
 }

@@ -8,6 +8,7 @@ import '../../data/geo/timezone_service.dart';
 import '../../data/models/birth_profile.dart';
 import '../../data/models/city.dart';
 import '../../data/providers.dart';
+import '../../widgets/cosmic/cosmic.dart';
 
 /// Full-screen offline city search. Pops with a [BirthPlace].
 class PlaceSearchScreen extends ConsumerStatefulWidget {
@@ -41,16 +42,20 @@ class _PlaceSearchScreenState extends ConsumerState<PlaceSearchScreen> {
     });
   }
 
-  void _pick(City c) => Navigator.of(context).pop(BirthPlace(
-        name: c.displayName,
-        latitude: c.latitude,
-        longitude: c.longitude,
-        timezoneId: c.timezoneId,
-      ));
+  void _pick(City c) => Navigator.of(context).pop(
+    BirthPlace(
+      name: c.displayName,
+      latitude: c.latitude,
+      longitude: c.longitude,
+      timezoneId: c.timezoneId,
+    ),
+  );
 
   Future<void> _manual() async {
     final place = await Navigator.of(context).push<BirthPlace>(
-      MaterialPageRoute(builder: (_) => ManualPlaceScreen(initialName: _ctrl.text.trim())),
+      MaterialPageRoute(
+        builder: (_) => ManualPlaceScreen(initialName: _ctrl.text.trim()),
+      ),
     );
     if (place != null && mounted) Navigator.of(context).pop(place);
   }
@@ -58,7 +63,7 @@ class _PlaceSearchScreenState extends ConsumerState<PlaceSearchScreen> {
   @override
   Widget build(BuildContext context) {
     final repo = ref.watch(cityRepositoryProvider);
-    return Scaffold(
+    return CosmicScaffold(
       appBar: AppBar(
         title: TextField(
           controller: _ctrl,
@@ -92,15 +97,19 @@ class _PlaceSearchScreenState extends ConsumerState<PlaceSearchScreen> {
               if (_query.trim().isEmpty)
                 const Padding(
                   padding: EdgeInsets.all(16),
-                  child: Text('Type the city, town or village of birth. '
-                      'Add the state or country after a comma to narrow down, '
-                      'e.g. "Durgapur, West Bengal".'),
+                  child: Text(
+                    'Type the city, town or village of birth. '
+                    'Add the state or country after a comma to narrow down, '
+                    'e.g. "Durgapur, West Bengal".',
+                  ),
                 )
               else if (results.isEmpty)
                 const Padding(
                   padding: EdgeInsets.all(16),
-                  child: Text('No matching place found. Try a nearby bigger town, '
-                      'or enter the coordinates manually.'),
+                  child: Text(
+                    'No matching place found. Try a nearby bigger town, '
+                    'or enter the coordinates manually.',
+                  ),
                 ),
               for (final c in results)
                 ListTile(
@@ -163,17 +172,19 @@ class _ManualPlaceScreenState extends State<ManualPlaceScreen> {
 
   void _save() {
     if (!_formKey.currentState!.validate() || _tz == null) return;
-    Navigator.of(context).pop(BirthPlace(
-      name: _name.text.trim(),
-      latitude: double.parse(_lat.text.trim()),
-      longitude: double.parse(_lon.text.trim()),
-      timezoneId: _tz!,
-    ));
+    Navigator.of(context).pop(
+      BirthPlace(
+        name: _name.text.trim(),
+        latitude: double.parse(_lat.text.trim()),
+        longitude: double.parse(_lon.text.trim()),
+        timezoneId: _tz!,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return CosmicScaffold(
       appBar: AppBar(title: const Text('Enter place manually')),
       body: Form(
         key: _formKey,
@@ -183,22 +194,33 @@ class _ManualPlaceScreenState extends State<ManualPlaceScreen> {
             TextFormField(
               controller: _name,
               decoration: const InputDecoration(labelText: 'Place name'),
-              validator: (v) => (v ?? '').trim().isEmpty ? 'Enter a name' : null,
+              validator: (v) =>
+                  (v ?? '').trim().isEmpty ? 'Enter a name' : null,
             ),
             const SizedBox(height: 16),
             TextFormField(
               controller: _lat,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+                signed: true,
+              ),
               decoration: const InputDecoration(
-                  labelText: 'Latitude', helperText: 'Decimal degrees. North positive, South negative'),
+                labelText: 'Latitude',
+                helperText: 'Decimal degrees. North positive, South negative',
+              ),
               validator: (v) => _validateCoord(v, 90),
             ),
             const SizedBox(height: 16),
             TextFormField(
               controller: _lon,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+                signed: true,
+              ),
               decoration: const InputDecoration(
-                  labelText: 'Longitude', helperText: 'Decimal degrees. East positive, West negative'),
+                labelText: 'Longitude',
+                helperText: 'Decimal degrees. East positive, West negative',
+              ),
               validator: (v) => _validateCoord(v, 180),
             ),
             const SizedBox(height: 16),
@@ -206,18 +228,25 @@ class _ManualPlaceScreenState extends State<ManualPlaceScreen> {
               initialValue: TextEditingValue(text: _tz ?? ''),
               optionsBuilder: (v) {
                 final q = v.text.toLowerCase();
-                return _zones.where((z) => z.toLowerCase().contains(q)).take(50);
+                return _zones
+                    .where((z) => z.toLowerCase().contains(q))
+                    .take(50);
               },
               onSelected: (z) => setState(() => _tz = z),
-              fieldViewBuilder: (context, ctrl, focus, onSubmit) => TextFormField(
-                controller: ctrl,
-                focusNode: focus,
-                decoration: const InputDecoration(
-                    labelText: 'Time zone', helperText: 'e.g. Asia/Kolkata, Europe/London'),
-                onChanged: (v) => _tz = TimezoneService.isValidZone(v) ? v : null,
-                validator: (v) =>
-                    TimezoneService.isValidZone(v ?? '') ? null : 'Pick a time zone from the list',
-              ),
+              fieldViewBuilder: (context, ctrl, focus, onSubmit) =>
+                  TextFormField(
+                    controller: ctrl,
+                    focusNode: focus,
+                    decoration: const InputDecoration(
+                      labelText: 'Time zone',
+                      helperText: 'e.g. Asia/Kolkata, Europe/London',
+                    ),
+                    onChanged: (v) =>
+                        _tz = TimezoneService.isValidZone(v) ? v : null,
+                    validator: (v) => TimezoneService.isValidZone(v ?? '')
+                        ? null
+                        : 'Pick a time zone from the list',
+                  ),
             ),
             const SizedBox(height: 24),
             FilledButton(onPressed: _save, child: const Text('Use this place')),
