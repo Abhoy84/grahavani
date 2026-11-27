@@ -9,6 +9,7 @@ import 'package:grahavani/data/geo/timezone_service.dart';
 import 'package:grahavani/data/kundli_providers.dart';
 import 'package:grahavani/data/providers.dart';
 import 'package:grahavani/services/ai_service.dart';
+import 'package:grahavani/services/report_service.dart';
 import 'package:hive_ce/hive_ce.dart';
 
 import '../support/test_profile.dart';
@@ -35,6 +36,17 @@ class FakeBackend implements AstrologerBackend {
   }
 }
 
+class FakeReports implements AiReportService {
+  bool fail = false;
+  final sent = <({String reply, String reason})>[];
+
+  @override
+  Future<void> sendReport({required String reply, required String reason}) async {
+    if (fail) throw StateError('offline');
+    sent.add((reply: reply, reason: reason));
+  }
+}
+
 /// Streams [text] in two events; each event is the whole answer so far.
 Stream<String> _answer(String text) async* {
   yield text.substring(0, text.length ~/ 2);
@@ -45,6 +57,7 @@ void main() {
   late Directory dir;
   late LocalStore store;
   late Ephemeris eph;
+  late FakeReports reports;
 
   setUpAll(() {
     TimezoneService.ensureInitialized();
@@ -55,6 +68,7 @@ void main() {
     dir = await Directory.systemTemp.createTemp('grahavani_chat');
     store = await LocalStore.openAt(dir.path);
     await store.saveProfile(testProfile());
+    reports = FakeReports();
   });
 
   tearDown(() async {
@@ -66,6 +80,7 @@ void main() {
     final c = ProviderContainer(overrides: [
       localStoreProvider.overrideWithValue(store),
       astrologerBackendProvider.overrideWithValue(backend),
+      aiReportServiceProvider.overrideWithValue(reports),
       ephemerisProvider.overrideWith((ref) async => eph),
     ]);
     addTearDown(c.dispose);
@@ -140,7 +155,7 @@ void main() {
     await c.read(chatProvider.notifier).send('Hello');
     final e = c.read(chatProvider).error!;
     expect(e.badKey, isTrue);
-    expect(e.message, contains('API key'));
+    expect(e.message, contains('Divya Kunji'));
   });
 
   test('an empty answer is replaced by a polite fallback text', () async {
@@ -176,5 +191,70 @@ void main() {
     expect(store.loadChat('p1'), isNotEmpty);
     await c.read(profilesProvider.notifier).delete('p1');
     expect(store.loadChat('p1'), isEmpty);
+  });
+
+  group('reporting an AI answer', () {
+    test('hides it, sends only its text and the reason, and saves the flag', () async {
+      final c = container(FakeBackend((_) => _answer('A worrying prediction.')));
+      final n = c.read(chatProvider.notifier);
+      await n.send('Tell me about my health');
+
+      final sent = await n.report(1, 'Medical, legal or financial advice');
+      expect(sent, isTrue);
+      // Nothing about the question, the chart or the person leaves the phone.
+      expect(reports.sent.single.reply, 'A worrying prediction.');
+      expect(reports.sent.single.reason, 'Medical, legal or financial advice');
+      expect(c.read(chatProvider).messages[1].reported, isTrue);
+      expect(c.read(chatProvider).messages[0].reported, isFalse);
+      expect(store.loadChat('p1')[1]['r'], isTrue);
+
+      // Restored after a restart, still hidden.
+      final c2 = container(FakeBackend((_) => _answer('unused')));
+      expect(c2.read(chatProvider).messages[1].reported, isTrue);
+    });
+
+    test('a reported answer is not sent back to the AI as history', () async {
+      final backend = FakeBackend((i) => _answer('Reply number ${i + 1}.'));
+      final c = container(backend);
+      final n = c.read(chatProvider.notifier);
+      await n.send('first');
+      await n.report(1, 'Something else');
+      await n.send('second');
+      expect(backend.histories[1].map((t) => t.text), ['first']);
+    });
+
+    test('an answer stays hidden even when the report cannot be sent', () async {
+      reports.fail = true;
+      final c = container(FakeBackend((_) => _answer('Some answer.')));
+      final n = c.read(chatProvider.notifier);
+      await n.send('Hello');
+      expect(await n.report(1, 'Inaccurate or made up'), isFalse);
+      expect(c.read(chatProvider).messages[1].reported, isTrue);
+      expect(reports.sent, isEmpty);
+    });
+
+    test('only unreported AI answers can be reported', () async {
+      final c = container(FakeBackend((_) => _answer('Some answer.')));
+      final n = c.read(chatProvider.notifier);
+      await n.send('Hello');
+      expect(await n.report(0, 'Something else'), isFalse, reason: 'your own question');
+      expect(await n.report(7, 'Something else'), isFalse, reason: 'no such message');
+      expect(await n.report(1, 'Something else'), isTrue);
+      expect(await n.report(1, 'Something else'), isFalse, reason: 'already reported');
+      expect(reports.sent.length, 1);
+    });
+
+    test('Firebase not configured: the unavailable service fails, the answer is hidden', () async {
+      final c = ProviderContainer(overrides: [
+        localStoreProvider.overrideWithValue(store),
+        astrologerBackendProvider.overrideWithValue(FakeBackend((_) => _answer('Some answer.'))),
+        ephemerisProvider.overrideWith((ref) async => eph),
+      ]);
+      addTearDown(c.dispose);
+      final n = c.read(chatProvider.notifier);
+      await n.send('Hello');
+      expect(await n.report(1, 'Something else'), isFalse);
+      expect(c.read(chatProvider).messages[1].reported, isTrue);
+    });
   });
 }

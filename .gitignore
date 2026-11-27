@@ -43,3 +43,8 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Local secrets and scratch files: never commit
+/lib/core/constants/secrets.dart
+/lib.zip
+/android/build/

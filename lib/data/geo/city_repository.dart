@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
@@ -64,6 +65,37 @@ class CityRepository {
     }
     // Lists are already in population order because _cities is.
     return [...exact, ...prefix, ...contains].take(limit).toList();
+  }
+
+  /// The city closest to a point, preferring cities in [country] (matched by
+  /// name) so that a place near a border gets its own country's time zone.
+  /// Used to find the time zone of a place found online or by GPS.
+  City? nearest(double latitude, double longitude, {String? country}) {
+    final wanted = country == null ? null : normalizeForSearch(country);
+    City? best, bestAny;
+    var bestD = double.infinity, bestAnyD = double.infinity;
+    for (final c in _cities) {
+      final d = distanceKm(latitude, longitude, c.latitude, c.longitude);
+      if (d < bestAnyD) {
+        bestAnyD = d;
+        bestAny = c;
+      }
+      if (wanted != null && d < bestD && normalizeForSearch(c.country) == wanted) {
+        bestD = d;
+        best = c;
+      }
+    }
+    return best ?? bestAny;
+  }
+
+  /// Great-circle distance in kilometres.
+  static double distanceKm(double lat1, double lon1, double lat2, double lon2) {
+    const r = 6371.0;
+    double rad(double d) => d * math.pi / 180;
+    final dLat = rad(lat2 - lat1), dLon = rad(lon2 - lon1);
+    final a = math.pow(math.sin(dLat / 2), 2) +
+        math.cos(rad(lat1)) * math.cos(rad(lat2)) * math.pow(math.sin(dLon / 2), 2);
+    return 2 * r * math.asin(math.min(1.0, math.sqrt(a)));
   }
 
   static bool _matchesFilters(City c, List<String> filters) {

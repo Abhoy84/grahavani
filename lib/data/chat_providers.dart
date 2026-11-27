@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/constants/secrets.dart';
 import '../services/ai_service.dart';
 import '../services/astro_context.dart';
+import '../services/report_service.dart';
 import 'db/local_store.dart';
 import 'kundli_providers.dart';
 import 'providers.dart';
@@ -55,6 +56,24 @@ class ApiKeyNotifier extends Notifier<String?> {
 
 final apiKeyProvider = NotifierProvider<ApiKeyNotifier, String?>(
   ApiKeyNotifier.new,
+);
+
+/// A question another screen wants to put in the chat box (for example
+/// "Ask Jyotish Guru about this week"). The chat takes it and clears it; the
+/// person still presses Send, so no free question is used by surprise.
+class ChatDraft extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void set(String? text) => state = text;
+}
+
+final chatDraftProvider = NotifierProvider<ChatDraft, String?>(ChatDraft.new);
+
+/// Sends reports about AI answers. Overridden in main() with the Firestore
+/// service, or the unavailable one when Firebase is not configured.
+final aiReportServiceProvider = Provider<AiReportService>(
+  (ref) => const UnavailableAiReportService(),
 );
 
 /// The AI backend, or null until an API key is set. Overridden in tests.
@@ -138,6 +157,25 @@ class ChatNotifier extends Notifier<ChatState> {
     await _answer();
   }
 
+  /// Hides the AI answer at [index] and reports it to the developer. The
+  /// answer stays hidden even when the report could not be sent; returns
+  /// whether it was sent.
+  Future<bool> report(int index, String reason) async {
+    if (index < 0 || index >= state.messages.length) return false;
+    final target = state.messages[index];
+    if (target.fromUser || target.reported) return false;
+    state = state.copyWith(
+      messages: [...state.messages]..[index] = target.copyWith(reported: true),
+    );
+    await _save();
+    try {
+      await ref.read(aiReportServiceProvider).sendReport(reply: target.text, reason: reason);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> clear() async {
     if (state.busy) return;
     state = const ChatState();
@@ -150,7 +188,7 @@ class ChatNotifier extends Notifier<ChatState> {
     if (backend == null || profile == null) {
       state = state.copyWith(
         error: () => const AstrologerException(
-          'Add a Gemini API key to use the AI Astrologer.',
+          'Add your Divya Kunji to consult Jyotish Guru.',
           badKey: true,
         ),
       );
@@ -178,7 +216,11 @@ class ChatNotifier extends Notifier<ChatState> {
         bundle: bundle,
         today: today,
       );
-      final history = state.messages.sublist(0, state.messages.length - 1);
+      // Answers the person reported are not sent back to the AI.
+      final history = [
+        for (final m in state.messages.sublist(0, state.messages.length - 1))
+          if (!m.reported) m,
+      ];
       final question = state.messages.last.text;
 
       await for (final piece in backend.reply(

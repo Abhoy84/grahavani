@@ -10,14 +10,15 @@ import '../../widgets/empty_profile_prompt.dart';
 import 'basic_tab.dart';
 import 'charts_tab.dart';
 import 'dasha_tab.dart';
+import 'dosha_tab.dart';
 import 'kundli_widgets.dart';
 import 'planets_tab.dart';
 
-/// Kundli tab: Basic details, Charts, Planets and Dasha.
+/// Kundli tab: Basic details, Charts, Planets, Dasha and Doshas.
 class KundliScreen extends ConsumerWidget {
   const KundliScreen({super.key});
 
-  static const _tabs = ['Basic', 'Charts', 'Planets', 'Dasha'];
+  static const _tabs = ['Basic', 'Charts', 'Planets', 'Dasha', 'Doshas'];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -76,6 +77,7 @@ class KundliScreen extends ConsumerWidget {
                     ChartsTab(kundli: b.kundli),
                     PlanetsTab(kundli: b.kundli),
                     DashaTab(kundli: b.kundli, offset: b.utcOffset),
+                    DoshaTab(kundli: b.kundli, offset: b.utcOffset),
                   ],
                 ),
         ),

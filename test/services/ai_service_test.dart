@@ -164,6 +164,17 @@ void main() {
     expect(p, contains('Do not predict death'));
   });
 
+  test('the reported flag survives JSON and is omitted when false', () {
+    final plain = ChatTurn(fromUser: false, text: 'Answer', at: DateTime.utc(2026, 11, 27));
+    expect(plain.toJson().containsKey('r'), isFalse);
+    expect(ChatTurn.fromJson(plain.toJson()).reported, isFalse);
+    final reported = plain.copyWith(reported: true);
+    expect(reported.toJson()['r'], isTrue);
+    expect(ChatTurn.fromJson(reported.toJson()).reported, isTrue);
+    // Chats saved before this feature existed have no flag.
+    expect(ChatTurn.fromJson({'u': false, 't': 'Old', 'at': '2026-01-01T00:00:00.000Z'}).reported, isFalse);
+  });
+
   test('chat turns survive a JSON round trip', () {
     final t = ChatTurn(fromUser: true, text: 'Hi', at: DateTime.utc(2026, 11, 27, 10));
     final back = ChatTurn.fromJson(t.toJson());

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'db/local_store.dart';
 import 'geo/city_repository.dart';
+import 'geo/current_location.dart';
+import 'geo/online_place_search.dart';
 import 'models/birth_profile.dart';
 
 /// Overridden in main() with the opened store.
@@ -13,6 +15,13 @@ final localStoreProvider = Provider<LocalStore>(
 /// Loads the offline city list once, in the background.
 final cityRepositoryProvider =
     FutureProvider<CityRepository>((ref) => CityRepository.load());
+
+/// OpenStreetMap search for places missing from the offline list.
+final onlinePlaceSearchProvider = Provider<OnlinePlaceSearch>((ref) => PhotonPlaceSearch());
+
+/// The phone's location, asked for only when the person taps it.
+final currentLocationProvider =
+    Provider<CurrentLocationService>((ref) => const DeviceLocationService());
 
 // ---------------------------------------------------------------- profiles
 

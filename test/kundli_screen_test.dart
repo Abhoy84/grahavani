@@ -63,6 +63,8 @@ void main() {
       overrides: [
         localStoreProvider.overrideWithValue(store),
         ephemerisProvider.overrideWith((ref) async => eph),
+        // Sade Sati depends on where Saturn is today: pin the date.
+        doshaNowProvider.overrideWithValue(() => DateTime.utc(2026, 11, 27)),
       ],
       child: const GrahavaniApp(),
     ));
@@ -150,5 +152,53 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Moon chart'), findsOneWidget);
     expect(find.text('Lagna (D1)'), findsNothing);
+  });
+
+  Finder tab(String label) =>
+      find.descendant(of: find.byType(TabBar), matching: find.text(label));
+
+  testWidgets('Basic tab shows a live dosha summary that opens the Doshas tab', (tester) async {
+    await openKundliTab(tester, _profile(birth: const CivilDateTime(1990, 5, 12, 14, 30)));
+    // Kolkata 12 May 1990: Manglik (from Moon and Venus) softened by Jupiter's aspect,
+    // planets on both sides of the Rahu-Ketu axis, Saturn in Pisces (5th from a Scorpio Moon).
+    expect(find.text('Present, reduced'), findsOneWidget);
+    expect(find.text('Kaal Sarp'), findsOneWidget);
+    expect(find.text('Not present'), findsOneWidget);
+    expect(find.text('Not running'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Present, reduced'));
+    await tester.tap(find.text('Present, reduced'));
+    await tester.pumpAndSettle();
+    expect(find.text('Manglik dosha'), findsOneWidget);
+  });
+
+  testWidgets('Doshas tab shows the real Manglik, Kaal Sarp and Sade Sati of the chart', (tester) async {
+    await openKundliTab(tester, _profile(birth: const CivilDateTime(1990, 5, 12, 14, 30)));
+    await tester.tap(tab('Doshas'));
+    await tester.pumpAndSettle();
+
+    // Manglik
+    expect(find.text('Manglik: low, reduced'), findsOneWidget);
+    expect(find.text('6th house: not Manglik'), findsOneWidget);
+    expect(find.text('4th house: Manglik'), findsOneWidget);
+    expect(find.text('12th house: Manglik'), findsOneWidget);
+    expect(find.text('Jupiter looks at Mars'), findsOneWidget);
+    // Kaal Sarp
+    expect(find.text('No Kaal Sarp dosha'), findsOneWidget);
+    // Sade Sati: Scorpio Moon, Saturn in Pisces and retrograde on 27 Nov 2026
+    expect(find.text('Sade Sati is not running'), findsOneWidget);
+    expect(find.text('Pisces (retrograde)'), findsOneWidget);
+    expect(find.text('Your next Sade Sati'), findsOneWidget);
+    expect(find.text('Rising: Saturn in Libra'), findsOneWidget);
+    expect(find.textContaining('Jan 2041'), findsOneWidget);
+  });
+
+  testWidgets('unknown birth time: the Doshas tab explains what it cannot do', (tester) async {
+    await openKundliTab(
+        tester, _profile(birth: const CivilDateTime(1990, 5, 12, 12), timeUnknown: true));
+    await tester.tap(tab('Doshas'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Birth time is unknown'), findsOneWidget);
+    expect(find.text('Needs the birth time'), findsOneWidget);
   });
 }

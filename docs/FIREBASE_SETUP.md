@@ -107,6 +107,37 @@ Open **AI Chat** and ask a question.
 
 ---
 
+## Login (Google Sign-In)
+
+Login is optional. Without it the app runs in guest mode and hides the sign-in
+prompts; the Account entry in **More** then says "Sign-in is not available in
+this version yet". To turn it on:
+
+1. **Connect the app to Firebase** (step 3 above): `flutterfire configure --platforms=android`.
+   This creates `android/app/google-services.json` and adds the Google services Gradle plugin.
+2. Console -> **Authentication -> Get started -> Sign-in method -> Google -> Enable**.
+   Pick a support email and save.
+3. **Re-download `google-services.json`** (re-run `flutterfire configure`) *after* enabling Google.
+   The file must now contain an OAuth client of type 3 (the "web client"); the app reads
+   its ID from there automatically. Without it, sign-in fails with a configuration error.
+4. Add your **SHA-1 and SHA-256** fingerprints (Project settings -> Your apps -> Android):
+   - debug: `cd android && ./gradlew signingReport`
+   - release: your upload key's fingerprints
+   - Play Store builds: the **App signing key** certificate shown in Play Console ->
+     Setup -> App signing. Without this one, sign-in works in testing and fails for
+     users who installed from the Play Store.
+5. Re-download `google-services.json` once more after adding fingerprints, then rebuild.
+6. Run the app, open **More -> Sign in**, and sign in.
+
+The sign-in button currently uses a plain icon. Before the Play Store release, switch it to
+Google's official "Sign in with Google" button artwork
+(<https://developers.google.com/identity/branding-guidelines>).
+
+### What accounts do today
+Only identify the person (name and email from Google). Nothing is uploaded: Kundlis and chats
+stay on the phone. Optional cloud backup is the next phase. Deleting the account removes the
+Firebase account; data on the phone is untouched.
+
 ## Troubleshooting
 
 | What you see | Cause and fix |
@@ -119,10 +150,10 @@ Open **AI Chat** and ask a question.
 
 ## Privacy notes for the Play Store
 
-- Birth details and chats are stored only on the phone.
+- Birth details and chats are stored only on the phone (until the optional cloud backup arrives).
 - Each question sends the calculated chart summary (planet positions, houses, dasha
-  periods, today's transits) and recent chat messages to Google's Gemini API. It
-  never sends the name, gender, birth date, time or place.
+  periods, today's transits), the person's gender and recent chat messages to Google's
+  Gemini API. It never sends the name, birth date, birth time or birth place.
 - On the free tier, Google may use prompts and responses to improve its products.
   Say this in your privacy policy and Data Safety form.
 - Reports send only the AI's reply text and the reason.

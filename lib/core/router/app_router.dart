@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../data/providers.dart';
+import '../../features/account/account_screen.dart';
+import '../../features/account/sign_in_screen.dart';
 import '../../features/chat/chat_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/home/home_shell.dart';
@@ -24,6 +26,8 @@ abstract final class Routes {
   static const newProfile = '/profile/new';
   static const panchang = '/panchang';
   static const milan = '/milan';
+  static const signIn = '/signin';
+  static const account = '/account';
   static String editProfile(String id) => '/profile/$id/edit';
 }
 
@@ -55,6 +59,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: Routes.panchang, builder: (_, _) => const PanchangScreen()),
       GoRoute(path: Routes.milan, builder: (_, _) => const MilanScreen()),
+      GoRoute(path: Routes.signIn, builder: (_, _) => const SignInScreen()),
+      GoRoute(path: Routes.account, builder: (_, _) => const AccountScreen()),
       GoRoute(
         path: '/profile/:id/edit',
         builder: (_, state) => ProfileFormScreen(profileId: state.pathParameters['id']),

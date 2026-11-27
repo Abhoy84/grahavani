@@ -8,5 +8,6 @@ abstract final class AppInfo {
       'substitute for professional medical, legal or financial advice.';
 
   static const geonamesCredit =
-      'City data from GeoNames (geonames.org), licensed under CC BY 4.0.';
+      'City data from GeoNames (geonames.org), licensed under CC BY 4.0. '
+      'Online place search: data (c) OpenStreetMap contributors, ODbL, via Photon by Komoot.';
 }

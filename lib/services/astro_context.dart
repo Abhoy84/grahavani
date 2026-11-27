@@ -1,6 +1,7 @@
 import '../astro/constants.dart';
 import '../astro/dasha.dart';
 import '../astro/dignity.dart';
+import '../astro/dosha.dart';
 import '../core/utils/formatters.dart';
 import '../data/kundli_providers.dart';
 import '../data/models/birth_profile.dart';
@@ -21,11 +22,13 @@ abstract final class AstroContext {
     final at = now ?? DateTime.now().toUtc();
     final b = StringBuffer();
 
+    // PRIVACY: this text goes to Google. It carries the calculated chart and
+    // gender (readings depend on it) but never the name, birth date, birth
+    // time or birth place. test/services/astro_context_test.dart enforces it,
+    // and the privacy wording in the chat setup screen and More > Privacy must
+    // stay in step with it.
     b.writeln('NATIVE');
-    b.writeln(
-      'Name: ${profile.name.split(' ').first}; gender: ${profile.gender.label}',
-    );
-    b.writeln('Born: ${Fmt.birthLine(profile)} at ${profile.place.name}');
+    b.writeln('Gender: ${profile.gender.label}');
     b.writeln(
       'System: Vedic, sidereal Lahiri ayanamsa, whole-sign houses, mean nodes',
     );
@@ -72,6 +75,11 @@ abstract final class AstroContext {
         '${notes.isEmpty ? '' : ' [$notes]'}',
       );
     }
+
+    b.writeln();
+    b.writeln('DOSHAS (natal)');
+    b.writeln('Manglik: ${ManglikAnalysis.of(k).summary}');
+    b.writeln('Kaal Sarp: ${KaalSarpAnalysis.of(k).summary}');
 
     if (lagna != null) {
       b.writeln();
@@ -143,14 +151,12 @@ abstract final class AstroContext {
         'Today: tithi ${tp.tithiName} (${tp.paksha.name}), nakshatra ${tp.nakshatraName}, '
         'yoga ${tp.yogaName}, ${tp.varaName}',
       );
-      final sat = (t.planet(Graha.saturn).sign - moon.sign + 12) % 12;
+      final rel = (t.planet(Graha.saturn).sign - moon.sign + 12) % 12;
+      final phase = SadeSati.phaseOf(rel);
+      final dhaiya = SadeSati.dhaiyaOf(rel);
       b.writeln(
-        'Sade Sati: ${switch (sat) {
-          11 => 'active, rising phase',
-          0 => 'active, peak phase',
-          1 => 'active, setting phase',
-          _ => 'not active',
-        }}',
+        'Sade Sati: ${phase == null ? 'not active' : 'active, ${phase.label.toLowerCase()}'}'
+        '${dhaiya == DhaiyaKind.none ? '' : '; ${dhaiya.label}'}',
       );
     }
     return b.toString().trimRight();

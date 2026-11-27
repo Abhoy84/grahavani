@@ -6,7 +6,7 @@ questions about your own chart.
 
 - Vedic only (sidereal zodiac, Lahiri ayanamsa)
 - Calculations run on the phone, offline
-- Birth details are stored only on the device
+- Birth details are stored only on the device (the AI chat receives only the calculated chart and gender, never the name, birth date, time or place)
 - Zero running cost
 
 The full project plan is in [docs/Vedic_Astrology_App_Plan.pdf](docs/Vedic_Astrology_App_Plan.pdf).
@@ -80,9 +80,74 @@ Users can report any AI reply; reports go to Firestore `ai_reports`. Without
 Firebase configured, the chat shows a "not connected" notice and the rest of the
 app works normally. Setup: [docs/FIREBASE_SETUP.md](docs/FIREBASE_SETUP.md).
 
+## Accounts (optional)
+
+Everything works as a guest, with no account. Signing in with Google (Firebase
+Authentication) is optional and, for now, only identifies the person; nothing is
+uploaded. Without Firebase configured, the app stays in guest mode. The plan,
+including optional cloud backup and moving the AI behind Firebase AI Logic, is in
+[docs/Grahavani_Login_Plan.pdf](docs/Grahavani_Login_Plan.pdf); setup steps are in
+[docs/FIREBASE_SETUP.md](docs/FIREBASE_SETUP.md#login-google-sign-in).
+
+## Doshas
+
+The Kundli has a **Doshas** tab (with a summary on the Basic tab):
+
+- **Manglik**: Mars in the 1st, 2nd, 4th, 7th, 8th or 12th house from the Lagna, the
+  Moon and Venus; strength from how many agree; classical exceptions (own or exalted
+  sign, with or aspected by Jupiter, with the Moon, sign-by-house exceptions) lower it
+  one step. Same house set as Kundli Milan.
+- **Kaal Sarp**: all seven planets on one side of the Rahu-Ketu axis (full) or all but
+  one (partial); the twelve types are named by Rahu's house; planets within 3 degrees of
+  a node are flagged as borderline.
+- **Sade Sati**: the current phase and Dhaiya from today's Saturn, plus dated past and
+  future cycles from Saturn's actual sign changes (first entry into each sign, last exit
+  from the last one). Verified against Swiss Ephemeris for all 12 Moon signs, 1900-2060
+  (62 cycles, within 2 hours).
+
+Texts are calm and say these are traditional readings, not predictions. The AI chat also
+receives the natal Manglik and Kaal Sarp results.
+
+## Forecast (Home)
+
+"Your Forecast" on Home has Today, Week, Month and Year tabs, all rule-based from
+Vedic transits (Gochar) counted from the birth Moon sign, so they work offline and
+give the same reading every time:
+
+- **Today**: the Moon's house from the birth Moon, the day's Tara bala, Chandrashtama
+  (Moon in the 8th, never rated above 2), and the Moon's sign change if it happens that day.
+- **Week** (Monday-Sunday): a rating for each day, best and gentle days, Sun/Mars/Mercury/Venus.
+- **Month**: Sun, Mars, Mercury, Venus; sign changes, new and full moons, dasha changes.
+- **Year**: Jupiter, Saturn, Rahu/Ketu; sign changes, Sade Sati start/end, dasha changes.
+
+Favourable houses follow Phaladeepika. Sign changes and new/full moons are checked
+against Swiss Ephemeris (131 sign changes, 50 lunations; worst 2 minutes). "Ask Jyotish
+Guru about this" puts a question about the chosen period in the chat box; the person
+still presses Send.
+
+## Finding the birth place
+
+1. **Offline list** (GeoNames, about 70,000 towns with 5,000+ people) - instant, no internet.
+2. **Online, automatically** - when there is internet, villages and small towns from
+   OpenStreetMap via Photon (photon.komoot.io), free and without a key, are added to the
+   same list. Only the typed name is sent, after a 0.6 s pause in typing and for 3+
+   letters; answers are remembered and late answers for old text are ignored (fair use).
+   A place in both lists shows once (offline entry). Without internet the offline list
+   is used with a small "You're offline" note. Results show the block/district so places
+   with the same name can be told apart.
+3. **"Use my current location"** - for people born where they are now. Approximate
+   location permission only; the place name and time zone are worked out on the phone,
+   so the location is not sent anywhere.
+4. **Manual entry** of latitude, longitude and time zone.
+
+For online and GPS places the time zone is that of the nearest known city in the same
+country (a village just inside Bangladesh gets Dhaka time, not Kolkata time). The birth
+form shows it so it can be checked. A paid Google-results scraper (SerpApi) was
+considered and rejected: cost, key security, and it gives no time zone.
+
 ## Credits
 
-Planet data: NASA/JPL DE440s. City data: [GeoNames](https://www.geonames.org/), licensed under
+Planet data: NASA/JPL DE440s. Online place search: (c) OpenStreetMap contributors (ODbL), via Photon by Komoot. City data: [GeoNames](https://www.geonames.org/), licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## Disclaimer

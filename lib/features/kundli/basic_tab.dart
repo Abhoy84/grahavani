@@ -10,8 +10,8 @@ import '../../core/utils/formatters.dart';
 import '../../data/kundli_providers.dart';
 import '../../data/models/birth_profile.dart';
 import '../../widgets/cosmic/cosmic.dart';
-import '../../widgets/empty_profile_prompt.dart';
 import '../../widgets/profile_summary_card.dart';
+import 'dosha_tab.dart';
 import 'kundli_widgets.dart';
 
 class BasicTab extends StatelessWidget {
@@ -131,11 +131,7 @@ class BasicTab extends StatelessWidget {
           ]),
         ),
         const SizedBox(height: 16),
-        const ComingSoonCard(
-          icon: Icons.warning_amber_outlined,
-          title: 'Doshas',
-          subtitle: 'Manglik, Kaal Sarp, Sade Sati',
-        ),
+        const DoshaSummaryCard(),
         const SizedBox(height: 16),
         ProfileSummaryCard(
           profile: profile,

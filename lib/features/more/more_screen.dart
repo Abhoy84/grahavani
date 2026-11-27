@@ -5,11 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../../core/constants/app_info.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
+import '../../data/auth_providers.dart';
 import '../../data/chat_providers.dart';
 import '../../data/providers.dart';
 import '../chat/chat_screen.dart';
 import '../../widgets/cosmic/cosmic.dart';
-import '../../widgets/empty_profile_prompt.dart';
 
 class MoreScreen extends ConsumerWidget {
   const MoreScreen({super.key});
@@ -47,6 +47,11 @@ class MoreScreen extends ConsumerWidget {
               ],
             ),
           ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: GoldCaption('Account'),
+          ),
+          const _AccountTile(),
           const Padding(
             padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
             child: GoldCaption('Settings'),
@@ -92,13 +97,13 @@ class MoreScreen extends ConsumerWidget {
           ),
           ListTile(
             leading: const Icon(Icons.key_outlined),
-            title: const Text('AI Astrologer key'),
+            title: const Text('Divya Kunji'),
             subtitle: Text(() {
               ref.watch(apiKeyProvider);
               return switch (ref.read(apiKeyProvider.notifier).source) {
-                ApiKeySource.custom => 'Using your own Gemini key',
-                ApiKeySource.build => 'Using the build-time Gemini key',
-                ApiKeySource.builtIn => 'Using the default Gemini key',
+                ApiKeySource.custom => 'Using your own Divya Kunji',
+                ApiKeySource.build => 'Using the Divya Kunji built into this app',
+                ApiKeySource.builtIn => 'Using the default Divya Kunji',
                 null => 'Not set',
               };
             }()),
@@ -124,7 +129,11 @@ class MoreScreen extends ConsumerWidget {
           const ListTile(
             leading: Icon(Icons.lock_outline),
             title: Text('Privacy'),
-            subtitle: Text('Your birth details are stored only on this phone.'),
+            subtitle: Text(
+              'Your birth details are stored only on this phone. Jyotish Guru sends Google '
+              'only your calculated chart, gender and questions, never your name, birth '
+              'date, time or place.',
+            ),
           ),
           const ListTile(
             leading: Icon(Icons.gavel_outlined),
@@ -138,6 +147,41 @@ class MoreScreen extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Sign in / account entry: guest, signed in, or sign-in unavailable.
+class _AccountTile extends ConsumerWidget {
+  const _AccountTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final auth = ref.watch(authServiceProvider);
+    final user = ref.watch(authUserProvider).value ?? auth.currentUser;
+
+    if (user != null) {
+      return ListTile(
+        leading: const Icon(Icons.account_circle_outlined),
+        title: Text(user.displayName),
+        subtitle: Text(user.email ?? 'Signed in'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => context.push(Routes.account),
+      );
+    }
+    if (!auth.isAvailable) {
+      return const ListTile(
+        leading: Icon(Icons.account_circle_outlined),
+        title: Text('Guest'),
+        subtitle: Text('Sign-in is not available in this version yet.'),
+      );
+    }
+    return ListTile(
+      leading: const Icon(Icons.account_circle_outlined),
+      title: const Text('Sign in'),
+      subtitle: const Text('Using Grahavani as a guest. Cloud backup is coming soon.'),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => context.push(Routes.signIn),
     );
   }
 }

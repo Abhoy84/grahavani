@@ -8,22 +8,36 @@ class ChatTurn {
     required this.fromUser,
     required this.text,
     required this.at,
+    this.reported = false,
   });
 
   final bool fromUser;
   final String text;
   final DateTime at;
 
+  /// True after the person reported this AI answer: it is hidden and never
+  /// sent back to the AI as history.
+  final bool reported;
+
+  ChatTurn copyWith({bool? reported}) => ChatTurn(
+    fromUser: fromUser,
+    text: text,
+    at: at,
+    reported: reported ?? this.reported,
+  );
+
   Map<String, dynamic> toJson() => {
     'u': fromUser,
     't': text,
     'at': at.toUtc().toIso8601String(),
+    if (reported) 'r': true,
   };
 
   factory ChatTurn.fromJson(Map<String, dynamic> j) => ChatTurn(
     fromUser: j['u'] as bool,
     text: j['t'] as String,
     at: DateTime.parse(j['at'] as String),
+    reported: j['r'] as bool? ?? false,
   );
 }
 
@@ -35,15 +49,15 @@ abstract final class AstrologerMessages {
   static const offline =
       'You seem to be offline. Please check your internet connection and try again.';
   static const quota =
-      'The AI Astrologer is taking a short rest after many questions. '
+      'Jyotish Guru is taking a short rest after many questions. '
       'Please try again in a few minutes.';
   static const blocked =
       'I could not answer that one. Please try asking it in a different way.';
   static const badKey =
-      'The AI Astrologer could not connect with the current key. '
-      'Please check the AI Astrologer key in Settings.';
+      'Jyotish Guru could not connect with the current Divya Kunji. '
+      'Please check the Divya Kunji in Settings.';
   static const region =
-      'The AI Astrologer is not available in your region yet.';
+      'Jyotish Guru is not available in your region yet.';
   static const slow =
       'The stars are taking longer than usual to answer. Please try again in a moment.';
   static const general =
@@ -161,7 +175,7 @@ class GeminiAstrologer implements AstrologerBackend {
   static const maxHistory = 20;
 
   static String systemPrompt(String chartContext) => '''
-You are "Grahavani Jyotishi", a warm, wise and experienced Vedic (Jyotish) astrologer inside the Grahavani app.
+You are "Jyotish Guru", a warm, wise and experienced Vedic (Jyotish) astrologer inside the Grahavani app.
 
 Rules:
 - Base every answer on the chart data below. Mention the specific placements, houses, nakshatras, dashas or transits that lead to your reading, so the user can see why.

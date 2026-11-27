@@ -1,12 +1,14 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
+import 'package:flutter/services.dart' show Uint8List;
 import 'package:hive_ce/hive_ce.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../models/birth_profile.dart';
 
-/// On-device storage. Birth data never leaves the phone.
+/// On-device storage. Birth details are kept only here; the AI chat receives
+/// just the calculated chart (see AstroContext).
 ///
 /// Boxes:
 /// * `profiles` - profile id -> JSON string
@@ -35,6 +37,15 @@ class LocalStore {
       await Hive.openBox<String>('chats'),
     );
   }
+
+  /// In-memory boxes for widget tests: no disk I/O, so writes complete under
+  /// the fake test clock (real file writes never finish there).
+  @visibleForTesting
+  static Future<LocalStore> inMemory() async => LocalStore._(
+        await Hive.openBox<String>('profiles', bytes: Uint8List(0)),
+        await Hive.openBox<dynamic>('settings', bytes: Uint8List(0)),
+        await Hive.openBox<String>('chats', bytes: Uint8List(0)),
+      );
 
   // ---- profiles ----
   List<BirthProfile> loadProfiles() {
@@ -84,4 +95,5 @@ abstract final class SettingKeys {
   static const themeMode = 'themeMode'; // system | light | dark
   static const chartStyle = 'chartStyle'; // north | south
   static const geminiApiKey = 'geminiApiKey';
+  static const signInPromptDismissed = 'signInPromptDismissed';
 }

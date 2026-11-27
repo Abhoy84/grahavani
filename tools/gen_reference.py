@@ -177,6 +177,115 @@ for name, local, tzname, lat, lon in CASES:
                              naive.date()),
     })
 
-json.dump({"positions": positions, "ascendants": ascendants, "charts": charts},
+# ---- 4. Sade Sati cycles (Saturn's sign changes) for every Moon sign ----
+# A cycle = Saturn in the 12th, 1st and 2nd signs from the Moon sign. Visits
+# separated by less than 730 days are one cycle (Saturn's retrograde dips).
+# start / peakStart / settingStart are FIRST entries; end is the LAST exit.
+# Cycles cut off by the window are left out, as in the app.
+def saturn_sign(jd):
+    return int(swe.calc_ut(jd, swe.SATURN, FLAGS)[0][0] // 30)
+
+
+def sade_sati_cycles():
+    jd0 = swe.julday(1900, 1, 1, 0.0)
+    jd1 = swe.julday(2060, 1, 1, 0.0)
+    days = int(jd1 - jd0)
+    signs = [saturn_sign(jd0 + d) for d in range(days + 1)]
+    # exact sign-change times, found once and reused for every Moon sign
+    changes = []  # (jd, signBefore, signAfter)
+    for d in range(days):
+        if signs[d] != signs[d + 1]:
+            lo, hi, before = jd0 + d, jd0 + d + 1, signs[d]
+            for _ in range(40):
+                mid = (lo + hi) / 2
+                if saturn_sign(mid) == before:
+                    lo = mid
+                else:
+                    hi = mid
+            changes.append((hi, before, signs[d + 1]))
+    result = {}
+    for moon in range(12):
+        # runs of constant relative sign
+        runs, start, rel = [], jd0, (signs[0] - moon) % 12
+        for t, _, after in changes:
+            runs.append((start, t, rel))
+            start, rel = t, (after - moon) % 12
+        runs.append((start, jd1, rel))
+        cycles, cur = [], None
+        def finish():
+            nonlocal cur
+            if cur and cur["peak"] and cur["setting"] and cur["start"] > jd0 and cur["end"] < jd1:
+                cycles.append(dict(start=cur["start"], peakStart=cur["peak"],
+                                   settingStart=cur["setting"], end=cur["end"]))
+            cur = None
+        for a, b, r in runs:
+            if r not in (11, 0, 1):
+                continue
+            if cur and a - cur["end"] > 730:
+                finish()
+            if cur is None:
+                cur = dict(start=a, end=b, peak=None, setting=None)
+            cur["end"] = b
+            if r == 0 and cur["peak"] is None:
+                cur["peak"] = a
+            if r == 1 and cur["setting"] is None:
+                cur["setting"] = a
+        finish()
+        result[str(moon)] = cycles
+    return result
+
+
+sade_sati = sade_sati_cycles()
+
+
+# ---- 5. Transits: sign changes (ingresses) and new/full moons ----
+# Independent search: 1/8-day steps for the Moon, half-day for the others,
+# then bisection. Window 2026-2027 (Moon: Nov-Dec 2026 only).
+def transit_reference():
+    bodies = {"sun": swe.SUN, "moon": swe.MOON, "mercury": swe.MERCURY, "venus": swe.VENUS,
+              "mars": swe.MARS, "jupiter": swe.JUPITER, "saturn": swe.SATURN, "rahu": swe.MEAN_NODE}
+
+    def lon(body, jd):
+        return swe.calc_ut(jd, body, FLAGS)[0][0]
+
+    def changes(f, jd0, jd1, step):
+        out, jd, prev = [], jd0, f(jd0)
+        while jd < jd1:
+            nxt = min(jd + step, jd1)
+            cur = f(nxt)
+            if cur != prev:
+                lo, hi = jd, nxt
+                for _ in range(45):
+                    mid = (lo + hi) / 2
+                    if f(mid) == prev:
+                        lo = mid
+                    else:
+                        hi = mid
+                out.append((hi, prev, cur))
+                prev = cur
+            jd = nxt
+        return out
+
+    ingresses = {}
+    for name, b in bodies.items():
+        if name == "moon":
+            jd0, jd1, step = swe.julday(2026, 11, 1, 0.0), swe.julday(2027, 1, 1, 0.0), 0.125
+        else:
+            jd0, jd1, step = swe.julday(2026, 1, 1, 0.0), swe.julday(2028, 1, 1, 0.0), 0.5
+        ingresses[name] = [[t, a, c] for t, a, c in
+                           changes(lambda jd, b=b: int(lon(b, jd) // 30), jd0, jd1, step)]
+
+    def half(jd):
+        return 0 if (lon(swe.MOON, jd) - lon(swe.SUN, jd)) % 360 < 180 else 1
+    lun = [[t, "full" if c == 1 else "new"] for t, _, c in
+           changes(half, swe.julday(2026, 1, 1, 0.0), swe.julday(2028, 1, 1, 0.0), 0.25)]
+    return {"ingresses": ingresses, "lunations": lun}
+
+
+transits_ref = transit_reference()
+
+json.dump({"positions": positions, "ascendants": ascendants, "charts": charts,
+           "sadeSati": sade_sati, "transits": transits_ref},
           open(OUT, "w"), indent=0)
-print(f"wrote {OUT}: {len(positions)} positions, {len(ascendants)} ascendants, {len(charts)} charts")
+print(f"wrote {OUT}: {len(positions)} positions, {len(ascendants)} ascendants, "
+      f"{len(charts)} charts, {sum(len(v) for v in sade_sati.values())} sade sati cycles")

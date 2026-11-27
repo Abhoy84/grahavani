@@ -17,6 +17,8 @@ import '../../data/providers.dart';
 import '../../widgets/cosmic/cosmic.dart';
 import '../../widgets/empty_profile_prompt.dart';
 import '../../widgets/profile_summary_card.dart';
+import '../account/sign_in_prompt.dart';
+import 'forecast_section.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -89,6 +91,7 @@ class _HomeBody extends ConsumerWidget {
             style: TextStyle(color: c.muted, letterSpacing: 0.4),
           ),
           const SizedBox(height: 16),
+          const SignInPromptCard(),
 
           // Natal wheel with the big three.
           CelestialCard(
@@ -163,6 +166,11 @@ class _HomeBody extends ConsumerWidget {
           const SizedBox(height: 22),
 
           if (bundle != null) ...[
+            const ForecastSection(),
+            const SizedBox(height: 22),
+          ],
+
+          if (bundle != null) ...[
             GoldCaption(
               'Running Dasha',
               trailing: _LinkText('Timeline', () => context.go(Routes.kundli)),
@@ -203,7 +211,7 @@ class _HomeBody extends ConsumerWidget {
               ),
               _ExploreTile(
                 glyph: '✧',
-                title: 'AI Astrologer',
+                title: 'Jyotish Guru',
                 subtitle: 'Ask your chart',
                 onTap: () => context.go(Routes.chat),
               ),

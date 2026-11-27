@@ -2,6 +2,8 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../astro/avakhada.dart';
+import '../astro/dosha.dart';
+import '../astro/forecast.dart';
 import '../astro/ephemeris/ephemeris.dart';
 import '../astro/kundli.dart';
 import '../astro/panchang.dart';
@@ -112,4 +114,39 @@ final todaySkyProvider = FutureProvider<TodaySky?>((ref) async {
     utcOffset: offset,
     placeName: p.name.split(',').first,
   );
+});
+
+/// "Now" for the dosha calculations (Sade Sati depends on today's Saturn).
+/// Overridden in tests so they do not depend on the real date.
+final doshaNowProvider = Provider<DateTime Function()>((ref) => () => DateTime.now().toUtc());
+
+/// Manglik, Kaal Sarp and Sade Sati of the active profile.
+final doshaProvider = FutureProvider<DoshaReport?>((ref) async {
+  final bundle = await ref.watch(kundliProvider.future);
+  if (bundle == null) return null;
+  final eph = await ref.watch(ephemerisProvider.future);
+  return DoshaReport.build(
+    kundli: bundle.kundli,
+    ephemeris: eph,
+    now: ref.watch(doshaNowProvider)(),
+  );
+});
+
+/// "Now" for the forecasts; overridden in tests.
+final forecastNowProvider = Provider<DateTime Function()>((ref) => () => DateTime.now().toUtc());
+
+/// Today / week / month / year forecasts of the active profile, from Vedic
+/// transits counted from the birth Moon. Local dates use the clock of the
+/// profile's place (or its manual UTC offset).
+final forecastProvider = FutureProvider<ForecastSet?>((ref) async {
+  final profile = ref.watch(activeProfileProvider);
+  if (profile == null) return null;
+  final bundle = await ref.watch(kundliProvider.future);
+  if (bundle == null) return null;
+  final eph = await ref.watch(ephemerisProvider.future);
+  final now = ref.watch(forecastNowProvider)();
+  final offset = profile.utcOffsetOverrideMinutes != null
+      ? Duration(minutes: profile.utcOffsetOverrideMinutes!)
+      : TimezoneService.offsetAt(profile.place.timezoneId, now);
+  return Forecaster(ephemeris: eph, natal: bundle.kundli, utcOffset: offset).all(now);
 });

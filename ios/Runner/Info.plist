@@ -6,6 +6,8 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Grahavani uses your location only when you choose "Use my current location" for a birth place. It is not sent anywhere.</string>
 	<key>CFBundleDisplayName</key>
 	<string>Grahavani</string>
 	<key>CFBundleExecutable</key>

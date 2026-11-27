@@ -6,12 +6,13 @@ import '../../core/theme/app_theme.dart';
 import '../../data/chat_providers.dart';
 import '../../data/providers.dart';
 import '../../services/ai_service.dart';
+import '../../services/report_service.dart';
 import '../../services/voice_service.dart';
 import '../../widgets/cosmic/cosmic.dart';
 import '../../widgets/empty_profile_prompt.dart';
 import 'answer_text.dart';
 
-/// AI Astrologer: questions answered from the active profile's own chart.
+/// Jyotish Guru: the AI Vedic astrologer, answering from the active profile's own chart.
 class ChatScreen extends ConsumerWidget {
   const ChatScreen({super.key});
 
@@ -23,7 +24,21 @@ class ChatScreen extends ConsumerWidget {
 
     return CosmicScaffold(
       appBar: AppBar(
-        title: const Text('AI Astrologer'),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Jyotish Guru'),
+            Text(
+              'AI Vedic astrologer',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w400,
+                letterSpacing: 0.4,
+                color: Celestial.of(context).muted,
+              ),
+            ),
+          ],
+        ),
         actions: [
           if (profile != null && hasKey)
             PopupMenuButton<String>(
@@ -33,7 +48,7 @@ class ChatScreen extends ConsumerWidget {
                   final ok = await _confirm(
                     context,
                     'Clear this conversation?',
-                    'All messages with the AI Astrologer for ${profile.name} will be removed.',
+                    'All messages with Jyotish Guru for ${profile.name} will be removed.',
                   );
                   if (ok) await ref.read(chatProvider.notifier).clear();
                 } else if (v == 'key' && context.mounted) {
@@ -46,14 +61,14 @@ class ChatScreen extends ConsumerWidget {
                     value: 'clear',
                     child: Text('Clear chat'),
                   ),
-                const PopupMenuItem(value: 'key', child: Text('AI settings')),
+                const PopupMenuItem(value: 'key', child: Text('Divya Kunji')),
               ],
             ),
         ],
       ),
       body: profile == null
           ? const EmptyProfilePrompt(
-              message: 'Add your birth details to chat with the AI Astrologer.',
+              message: 'Add your birth details to consult Jyotish Guru.',
             )
           : !hasKey
           ? const _KeySetup()
@@ -83,7 +98,7 @@ Future<bool> _confirm(BuildContext context, String title, String body) async =>
     ) ??
     false;
 
-/// Dialog to set your own Gemini API key or go back to the default one.
+/// Dialog to set your own Divya Kunji (access key) or go back to the default one.
 Future<void> showApiKeyDialog(BuildContext context, WidgetRef ref) async {
   final notifier = ref.read(apiKeyProvider.notifier);
   // Only the user's own key is shown; the built-in default stays hidden.
@@ -92,15 +107,15 @@ Future<void> showApiKeyDialog(BuildContext context, WidgetRef ref) async {
   final result = await showDialog<String>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('Gemini API key'),
+      title: const Text('Divya Kunji'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             custom != null
-                ? 'You are using your own key. It is stored only on this phone.'
-                : "You are using the app's default key. Paste your own key to use it instead.",
+                ? 'You are using your own Divya Kunji. It is stored only on this phone.'
+                : "You are using the app's default Divya Kunji. Paste your own to use it instead.",
           ),
           const SizedBox(height: 12),
           TextField(
@@ -109,8 +124,8 @@ Future<void> showApiKeyDialog(BuildContext context, WidgetRef ref) async {
             autocorrect: false,
             enableSuggestions: false,
             decoration: const InputDecoration(
-              labelText: 'API key',
-              hintText: 'Paste your Gemini API key',
+              labelText: 'Divya Kunji',
+              hintText: 'Paste your Divya Kunji',
             ),
           ),
         ],
@@ -119,7 +134,7 @@ Future<void> showApiKeyDialog(BuildContext context, WidgetRef ref) async {
         if (custom != null)
           TextButton(
             onPressed: () => Navigator.pop(ctx, ''),
-            child: const Text('Use default key'),
+            child: const Text('Use default'),
           ),
         TextButton(
           onPressed: () => Navigator.pop(ctx),
@@ -135,7 +150,7 @@ Future<void> showApiKeyDialog(BuildContext context, WidgetRef ref) async {
   );
   controller.dispose();
   if (result == null) return;
-  // Saving an empty field changes nothing; "Use default key" sends ''.
+  // Saving an empty field changes nothing; "Use default" sends ''.
   if (result.trim().isEmpty && custom == null) return;
   await notifier.set(result);
   if (context.mounted) {
@@ -145,8 +160,8 @@ Future<void> showApiKeyDialog(BuildContext context, WidgetRef ref) async {
         SnackBar(
           content: Text(
             result.trim().isEmpty
-                ? 'Switched back to the default Gemini key.'
-                : 'Your Gemini key is saved.',
+                ? 'Switched back to the default Divya Kunji.'
+                : 'Your Divya Kunji is saved.',
           ),
         ),
       );
@@ -214,14 +229,14 @@ class _KeySetupState extends ConsumerState<_KeySetup> {
         ),
         const SizedBox(height: 18),
         Text(
-          'Connect the AI Astrologer',
+          'Connect Jyotish Guru',
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.headlineSmall,
         ),
         const SizedBox(height: 8),
         Text(
-          'Answers come from Google Gemini, using your own Kundli, dasha and today\'s '
-          'transits. A free API key is enough.',
+          'Jyotish Guru answers from your own Kundli, dasha and today\'s transits. '
+          'All you need is a free Divya Kunji from Google.',
           textAlign: TextAlign.center,
           style: TextStyle(color: c.muted, height: 1.5),
         ),
@@ -234,7 +249,11 @@ class _KeySetupState extends ConsumerState<_KeySetup> {
                 '1',
                 'Open aistudio.google.com/apikey and sign in with Google.',
               ),
-              step('2', 'Tap "Create API key" and copy it.'),
+              step(
+                '2',
+                'Tap "Create API key" on that page and copy the code. '
+                'This is your Divya Kunji.',
+              ),
               step('3', 'Paste it below.'),
               Align(
                 alignment: Alignment.centerLeft,
@@ -267,7 +286,7 @@ class _KeySetupState extends ConsumerState<_KeySetup> {
                 enableSuggestions: false,
                 onSubmitted: (_) => _save(),
                 decoration: const InputDecoration(
-                  labelText: 'Gemini API key',
+                  labelText: 'Divya Kunji',
                   hintText: 'AIza...',
                   prefixIcon: Icon(Icons.key_outlined),
                 ),
@@ -282,8 +301,9 @@ class _KeySetupState extends ConsumerState<_KeySetup> {
         ),
         const SizedBox(height: 14),
         Text(
-          'Your key is stored only on this phone. Your chart summary and questions are '
-          'sent to Google to generate answers.',
+          'Your Divya Kunji is stored only on this phone. Your calculated chart, gender and questions are '
+          'sent to Google to generate answers. Your name, birth date, time and place are '
+          'not sent.',
           textAlign: TextAlign.center,
           style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
         ),
@@ -314,6 +334,22 @@ class _ChatBodyState extends ConsumerState<_ChatBody> {
     'How will this year go for my finances?',
     'Which remedies suit my chart?',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    // A question handed over from another screen before the chat existed.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _takeDraft(ref.read(chatDraftProvider)));
+  }
+
+  void _takeDraft(String? draft) {
+    if (!mounted || draft == null || draft.isEmpty) return;
+    _input.value = TextEditingValue(
+      text: draft,
+      selection: TextSelection.collapsed(offset: draft.length),
+    );
+    ref.read(chatDraftProvider.notifier).set(null);
+  }
 
   @override
   void dispose() {
@@ -360,19 +396,61 @@ class _ChatBodyState extends ConsumerState<_ChatBody> {
     });
   }
 
+  /// Asks why, hides the answer and sends the report.
+  Future<void> _report(int index) async {
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Report this answer'),
+        children: [
+          for (final r in AiReportReasons.all)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, r),
+              child: Text(r),
+            ),
+        ],
+      ),
+    );
+    if (reason == null) return;
+    final sent = await ref.read(chatProvider.notifier).report(index, reason);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            sent
+                ? 'Thank you. The answer is hidden and has been reported.'
+                : 'The answer is hidden. The report could not be sent; '
+                    'please check your internet connection.',
+          ),
+        ),
+      );
+  }
+
   @override
   Widget build(BuildContext context) {
     final chat = ref.watch(chatProvider);
     final c = Celestial.of(context);
     final profile = ref.watch(activeProfileProvider)!;
+    // A question handed over while the chat was already open in the background.
+    ref.listen(chatDraftProvider, (_, draft) => _takeDraft(draft));
 
     // Newest at the bottom: the list is reversed so it stays scrolled down.
     final items = <Widget>[
       if (chat.error != null) _ErrorCard(error: chat.error!),
       if (chat.pending != null)
         _AnswerBubble(text: chat.pending!, writing: true),
-      for (final m in chat.messages.reversed)
-        m.fromUser ? _UserBubble(m.text) : _AnswerBubble(text: m.text),
+      for (var i = chat.messages.length - 1; i >= 0; i--)
+        if (chat.messages[i].fromUser)
+          _UserBubble(chat.messages[i].text)
+        else if (chat.messages[i].reported)
+          const _ReportedNote()
+        else
+          _AnswerBubble(
+            text: chat.messages[i].text,
+            onReport: () => _report(i),
+          ),
     ];
 
     return Column(
@@ -452,7 +530,7 @@ class _Welcome extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          'I read your own Kundli, running dasha and today\'s transits. Type or speak your question.',
+          'I am Jyotish Guru. I read your own Kundli, running dasha and today\'s transits. Type or speak your question.',
           textAlign: TextAlign.center,
           style: TextStyle(color: c.muted, height: 1.5),
         ),
@@ -522,11 +600,31 @@ class _UserBubble extends StatelessWidget {
   }
 }
 
+/// Shown where a reported AI answer was.
+class _ReportedNote extends StatelessWidget {
+  const _ReportedNote();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Celestial.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(left: 40),
+      child: Text(
+        'You reported this answer. It is hidden.',
+        style: TextStyle(color: c.muted, fontStyle: FontStyle.italic, fontSize: 13),
+      ),
+    );
+  }
+}
+
 class _AnswerBubble extends StatelessWidget {
-  const _AnswerBubble({required this.text, this.writing = false});
+  const _AnswerBubble({required this.text, this.writing = false, this.onReport});
 
   final String text;
   final bool writing;
+
+  /// Shown as a "Report" action under finished answers.
+  final VoidCallback? onReport;
 
   @override
   Widget build(BuildContext context) {
@@ -580,6 +678,31 @@ class _AnswerBubble extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       SelectionArea(child: AnswerText(text)),
+                      if (!writing && onReport != null) ...[
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            Text(
+                              'AI-generated',
+                              style: TextStyle(color: c.muted, fontSize: 11.5),
+                            ),
+                            const Spacer(),
+                            TextButton.icon(
+                              onPressed: onReport,
+                              icon: Icon(Icons.flag_outlined, size: 16, color: c.muted),
+                              label: Text(
+                                'Report',
+                                style: TextStyle(color: c.muted, fontSize: 12),
+                              ),
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(0, 32),
+                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                       if (writing) ...[
                         const SizedBox(height: 6),
                         Text(
@@ -642,7 +765,7 @@ class _ErrorCard extends ConsumerWidget {
               if (error.badKey)
                 TextButton(
                   onPressed: () => showApiKeyDialog(context, ref),
-                  child: Text('Change key', style: TextStyle(color: c.gold)),
+                  child: Text('Change Kunji', style: TextStyle(color: c.gold)),
                 ),
               TextButton.icon(
                 onPressed: () => ref.read(chatProvider.notifier).retry(),

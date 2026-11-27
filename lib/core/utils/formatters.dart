@@ -27,6 +27,14 @@ abstract final class Fmt {
         '${(total % 60).toString().padLeft(2, '0')}"';
   }
 
+  /// 1 -> "1st", 2 -> "2nd", 3 -> "3rd", 4 -> "4th", 12 -> "12th".
+  static String ordinal(int n) => switch (n) {
+        1 => '1st',
+        2 => '2nd',
+        3 => '3rd',
+        _ => '${n}th',
+      };
+
   /// Date of a UTC instant as seen on the birth-place clock, e.g. "3 Jul 2031".
   static String utcDate(DateTime utc, Duration offset) {
     final t = utc.add(offset);
