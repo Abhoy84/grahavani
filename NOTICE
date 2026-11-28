@@ -1,0 +1,13 @@
+Grahavani
+Copyright 2026 Abhoy Mallick and the Grahavani contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It includes or uses data from the following sources, under their own terms:
+
+- City and time zone data: GeoNames (https://www.geonames.org/),
+  licensed under Creative Commons Attribution 4.0 (CC BY 4.0).
+- Online place search results: (c) OpenStreetMap contributors, available under
+  the Open Database License (ODbL), served by Photon (https://photon.komoot.io/).
+- Planetary ephemeris: derived from the NASA/JPL DE440s planetary ephemeris.
+- Time zone rules: the IANA Time Zone Database (public domain).

@@ -160,6 +160,16 @@ considered and rejected: cost, key security, and it gives no time zone.
 Planet data: NASA/JPL DE440s. Online place search: (c) OpenStreetMap contributors (ODbL), via Photon by Komoot. City data: [GeoNames](https://www.geonames.org/), licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
+## Contributing
+
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and our
+[Code of Conduct](CODE_OF_CONDUCT.md).
+
+## License
+
+Grahavani is licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE)
+for copyright and third-party data credits.
+
 ## Disclaimer
 
 Astrology readings are for guidance and entertainment. They are not a
