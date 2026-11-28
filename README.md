@@ -11,6 +11,16 @@ questions about your own chart.
 
 The full project plan is in [docs/Vedic_Astrology_App_Plan.pdf](docs/Vedic_Astrology_App_Plan.pdf).
 
+## Screenshots
+
+| Home: daily forecast | Kundli chart | Jyotish Guru (AI) |
+|---|---|---|
+| <img src="docs/screenshots/home-forecast.jpg" width="250" alt="Home screen with today's forecast"> | <img src="docs/screenshots/kundli-chart.jpg" width="250" alt="North Indian birth chart"> | <img src="docs/screenshots/jyotish-guru.jpg" width="250" alt="Jyotish Guru AI astrologer chat"> |
+
+| Panchang | Birth details | More |
+|---|---|---|
+| <img src="docs/screenshots/panchang.jpg" width="250" alt="Daily Panchang"> | <img src="docs/screenshots/birth-details.jpg" width="250" alt="Birth details form"> | <img src="docs/screenshots/more.jpg" width="250" alt="More: tools and settings"> |
+
 ## Status
 
 | Phase | Scope | Status |
