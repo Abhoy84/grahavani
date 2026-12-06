@@ -29,8 +29,9 @@ The full project plan is in [docs/Vedic_Astrology_App_Plan.pdf](docs/Vedic_Astro
 | 2 | Calculation engine: planets, Lagna, nakshatras, D1/D9, Vimshottari Dasha | Done |
 | 3 | Kundli screens: North/South charts, planet table, dasha timeline, birth Panchang, Avakhada | Done |
 | 4 | AI Astrologer chat (Gemini free tier via Firebase AI Logic), voice input | Done (needs Firebase setup, see docs/FIREBASE_SETUP.md) |
-| 5 | Doshas, daily horoscope, rule-based interpretations, profile extras | Next |
-| 6 | Play Store launch | Planned |
+| 5 | Call Vaani: live voice call with animated avatar, Gemini Live natural voice (Achernar, barge-in, auto-language) and device-based basic voice | Done |
+| 6 | Doshas, daily horoscope, rule-based interpretations, profile extras | Next |
+| 7 | Play Store launch | Planned |
 
 ## Run
 
@@ -48,9 +49,10 @@ lib/
   data/        models, local storage (hive_ce), city search, time zones, providers
   astro/       pure-Dart calculation engine (no Flutter): ephemeris reader, ayanamsa,
                ascendant, nakshatra/dasha/dignity/navamsa, KundliBuilder
-  features/    onboarding, profile_form, home, kundli, chat, profiles, more
+  features/    onboarding, profile_form, home, kundli, chat, profiles, more, call
   services/    voice input (speech_to_text); ai/ = AI Astrologer (chart summary, prompt,
-               Gemini via Firebase AI Logic)
+               Gemini via Firebase AI Logic); call/ = live voice call (Gemini Live WebSocket,
+               device mic/speaker, echo gate, session resumption)
   widgets/     shared widgets
 assets/data/cities.tsv      offline city list
 assets/data/ephemeris.bin   compact planet table, 1850-2150 (see below)
