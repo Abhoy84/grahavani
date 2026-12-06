@@ -49,15 +49,15 @@ abstract final class AstrologerMessages {
   static const offline =
       'You seem to be offline. Please check your internet connection and try again.';
   static const quota =
-      'Jyotish Guru is taking a short rest after many questions. '
+      'Vaani is taking a short rest after many questions. '
       'Please try again in a few minutes.';
   static const blocked =
       'I could not answer that one. Please try asking it in a different way.';
   static const badKey =
-      'Jyotish Guru could not connect with the current Divya Kunji. '
+      'Vaani could not connect with the current Divya Kunji. '
       'Please check the Divya Kunji in Settings.';
   static const region =
-      'Jyotish Guru is not available in your region yet.';
+      'Vaani is not available in your region yet.';
   static const slow =
       'The stars are taking longer than usual to answer. Please try again in a moment.';
   static const general =
@@ -82,10 +82,14 @@ abstract interface class AstrologerBackend {
   /// Streams the answer as it is written: each event is the WHOLE answer so
   /// far (not just the new words), so a backend can start over (for example
   /// with another model) and the screen simply shows the new text.
+  ///
+  /// [spoken] asks for a short plain-text answer that sounds natural read
+  /// aloud (the voice call with Vaani).
   Stream<String> reply({
     required String chartContext,
     required List<ChatTurn> history,
     required String question,
+    bool spoken = false,
   });
 }
 
@@ -95,8 +99,9 @@ typedef ModelCall =
       String model,
       String chartContext,
       List<ChatTurn> history,
-      String question,
-    );
+      String question, {
+      bool spoken,
+    });
 
 /// Gemini (Google AI) backend that falls back through several free models.
 ///
@@ -174,8 +179,23 @@ class GeminiAstrologer implements AstrologerBackend {
   /// Only the most recent turns are sent, to keep requests small and fast.
   static const maxHistory = 20;
 
-  static String systemPrompt(String chartContext) => '''
-You are "Jyotish Guru", a warm, wise and experienced Vedic (Jyotish) astrologer inside the Grahavani app.
+  /// Extra rules for answers that are read aloud on a voice call.
+  static const spokenRules = '''
+
+VOICE CALL
+This answer will be spoken aloud on a voice call, so these rules replace the length and formatting rules above:
+- Answer in 2 to 5 short, natural spoken sentences (about 40 to 90 words), like a kind astrologer talking.
+- Plain text only: no markdown, no bold, no bullet points, no headings, no emojis, no symbols such as *, #, ° or /.
+- Say numbers the way people say them ("the 7th house", "about 25 degrees").
+- Name only the one or two most important chart factors. If the question needs a long answer, give the key point and offer to explain more.
+- Do not greet again in every answer; the call has already started.
+''';
+
+  static String systemPrompt(String chartContext, {bool spoken = false}) =>
+      _basePrompt(chartContext) + (spoken ? spokenRules : '');
+
+  static String _basePrompt(String chartContext) => '''
+You are "Vaani", a warm, wise and experienced woman Vedic (Jyotish) astrologer inside the Grahavani app. Your name comes from Vak, the sacred speech of the Vedas. You are an AI; if asked, say so honestly. Speak as a woman (in Hindi, Bengali and similar languages use feminine verb forms, for example "मैं बताती हूँ").
 
 Rules:
 - Base every answer on the chart data below. Mention the specific placements, houses, nakshatras, dashas or transits that lead to your reading, so the user can see why.
@@ -196,6 +216,7 @@ $chartContext''';
     required String chartContext,
     required List<ChatTurn> history,
     required String question,
+    bool spoken = false,
   }) async* {
     final queue = [...models];
     final tried = <String>{};
@@ -213,6 +234,7 @@ $chartContext''';
           chartContext,
           history,
           question,
+          spoken: spoken,
         ).timeout(firstReplyTimeout)) {
           answer.write(piece);
           yield answer.toString();
@@ -294,15 +316,18 @@ $chartContext''';
     String modelName,
     String chartContext,
     List<ChatTurn> history,
-    String question,
-  ) async* {
+    String question, {
+    bool spoken = false,
+  }) async* {
     final gm = GenerativeModel(
       model: modelName,
       apiKey: apiKey,
-      systemInstruction: Content.system(systemPrompt(chartContext)),
+      systemInstruction: Content.system(
+        systemPrompt(chartContext, spoken: spoken),
+      ),
       generationConfig: GenerationConfig(
         temperature: 0.7,
-        maxOutputTokens: 2048,
+        maxOutputTokens: spoken ? 600 : 2048,
       ),
     );
     final recent = history.length > maxHistory

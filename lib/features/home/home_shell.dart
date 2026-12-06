@@ -36,7 +36,7 @@ class HomeShell extends StatelessWidget {
             NavigationDestination(
               icon: Icon(Icons.auto_awesome_outlined),
               selectedIcon: Icon(Icons.auto_awesome),
-              label: 'Guru',
+              label: 'Vaani',
             ),
             NavigationDestination(
               icon: Icon(Icons.people_outline),

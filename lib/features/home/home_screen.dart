@@ -211,7 +211,7 @@ class _HomeBody extends ConsumerWidget {
               ),
               _ExploreTile(
                 glyph: '✧',
-                title: 'Jyotish Guru',
+                title: 'Vaani',
                 subtitle: 'Ask your chart',
                 onTap: () => context.go(Routes.chat),
               ),

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/chat_providers.dart';
 import '../../data/providers.dart';
@@ -12,7 +14,7 @@ import '../../widgets/cosmic/cosmic.dart';
 import '../../widgets/empty_profile_prompt.dart';
 import 'answer_text.dart';
 
-/// Jyotish Guru: the AI Vedic astrologer, answering from the active profile's own chart.
+/// Vaani: the AI Vedic astrologer, answering from the active profile's own chart.
 class ChatScreen extends ConsumerWidget {
   const ChatScreen({super.key});
 
@@ -27,7 +29,7 @@ class ChatScreen extends ConsumerWidget {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Jyotish Guru'),
+            const Text('Vaani'),
             Text(
               'AI Vedic astrologer',
               style: TextStyle(
@@ -41,6 +43,12 @@ class ChatScreen extends ConsumerWidget {
         ),
         actions: [
           if (profile != null && hasKey)
+            IconButton(
+              tooltip: 'Call Vaani',
+              icon: const Icon(Icons.videocam_rounded),
+              onPressed: chat.busy ? null : () => context.push(Routes.call),
+            ),
+          if (profile != null && hasKey)
             PopupMenuButton<String>(
               tooltip: 'Chat options',
               onSelected: (v) async {
@@ -48,7 +56,7 @@ class ChatScreen extends ConsumerWidget {
                   final ok = await _confirm(
                     context,
                     'Clear this conversation?',
-                    'All messages with Jyotish Guru for ${profile.name} will be removed.',
+                    'All messages with Vaani for ${profile.name} will be removed.',
                   );
                   if (ok) await ref.read(chatProvider.notifier).clear();
                 } else if (v == 'key' && context.mounted) {
@@ -68,7 +76,7 @@ class ChatScreen extends ConsumerWidget {
       ),
       body: profile == null
           ? const EmptyProfilePrompt(
-              message: 'Add your birth details to consult Jyotish Guru.',
+              message: 'Add your birth details to consult Vaani.',
             )
           : !hasKey
           ? const _KeySetup()
@@ -229,13 +237,13 @@ class _KeySetupState extends ConsumerState<_KeySetup> {
         ),
         const SizedBox(height: 18),
         Text(
-          'Connect Jyotish Guru',
+          'Connect Vaani',
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.headlineSmall,
         ),
         const SizedBox(height: 8),
         Text(
-          'Jyotish Guru answers from your own Kundli, dasha and today\'s transits. '
+          'Vaani answers from your own Kundli, dasha and today\'s transits. '
           'All you need is a free Divya Kunji from Google.',
           textAlign: TextAlign.center,
           style: TextStyle(color: c.muted, height: 1.5),
@@ -530,7 +538,7 @@ class _Welcome extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          'I am Jyotish Guru. I read your own Kundli, running dasha and today\'s transits. Type or speak your question.',
+          'I am Vaani, your AI Vedic astrologer. I read your own Kundli, running dasha and today\'s transits. Type or speak your question.',
           textAlign: TextAlign.center,
           style: TextStyle(color: c.muted, height: 1.5),
         ),

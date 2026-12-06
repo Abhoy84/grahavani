@@ -77,12 +77,12 @@ void main() {
     expect(find.textContaining('Saturn in the'), findsWidgets);
   });
 
-  testWidgets('"Ask Jyotish Guru" hands a question about the chosen period to the chat', (tester) async {
+  testWidgets('"Ask Vaani" hands a question about the chosen period to the chat', (tester) async {
     var asked = 0;
     final container = await show(tester, onAsk: () => asked++);
     await tester.tap(find.text('Week'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Ask Jyotish Guru about this'));
+    await tester.tap(find.text('Ask Vaani about this'));
     await tester.pumpAndSettle();
 
     expect(asked, 1);
@@ -90,7 +90,7 @@ void main() {
 
     await tester.tap(find.text('Year'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Ask Jyotish Guru about this'));
+    await tester.tap(find.text('Ask Vaani about this'));
     await tester.pumpAndSettle();
     expect(container.read(chatDraftProvider), contains('main themes of 2026'));
   });

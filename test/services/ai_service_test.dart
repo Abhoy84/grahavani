@@ -31,7 +31,7 @@ void main() {
     final ai = GeminiAstrologer(
       'test-key',
       firstReplyTimeout: timeout,
-      call: (model, ctx, history, q) {
+      call: (model, ctx, history, q, {spoken = false}) {
         tried.add(model);
         final i = tried.length - 1;
         return (i < behaviours.length ? behaviours[i] : behaviours.last)(model);
@@ -162,6 +162,23 @@ void main() {
     expect(p, endsWith('LAGNA: Virgo'));
     expect(p, contains('Never invent planet positions'));
     expect(p, contains('Do not predict death'));
+  });
+
+  test('a voice-call answer asks for short plain spoken text', () async {
+    final p = GeminiAstrologer.systemPrompt('LAGNA: Virgo', spoken: true);
+    expect(p, contains('LAGNA: Virgo'));
+    expect(p, contains('VOICE CALL'));
+    expect(p, contains('no markdown'));
+    expect(GeminiAstrologer.systemPrompt('LAGNA: Virgo'), isNot(contains('VOICE CALL')));
+
+    final seen = <bool>[];
+    final ai = GeminiAstrologer('test-key', call: (model, ctx, history, q, {spoken = false}) {
+      seen.add(spoken);
+      return Stream.value('ok');
+    });
+    await ai.reply(chartContext: 'c', history: const [], question: 'q', spoken: true).drain<void>();
+    await ai.reply(chartContext: 'c', history: const [], question: 'q').drain<void>();
+    expect(seen, [true, false]);
   });
 
   test('the reported flag survives JSON and is omitted when false', () {

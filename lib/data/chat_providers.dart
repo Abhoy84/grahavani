@@ -59,7 +59,7 @@ final apiKeyProvider = NotifierProvider<ApiKeyNotifier, String?>(
 );
 
 /// A question another screen wants to put in the chat box (for example
-/// "Ask Jyotish Guru about this week"). The chat takes it and clears it; the
+/// "Ask Vaani about this week"). The chat takes it and clears it; the
 /// person still presses Send, so no free question is used by surprise.
 class ChatDraft extends Notifier<String?> {
   @override
@@ -135,7 +135,9 @@ class ChatNotifier extends Notifier<ChatState> {
   }
 
   /// Asks [question]. The answer streams into [ChatState.pending].
-  Future<void> send(String question) async {
+  ///
+  /// [spoken] asks for a short answer meant to be read aloud (voice call).
+  Future<void> send(String question, {bool spoken = false}) async {
     final q = question.trim();
     if (q.isEmpty || state.busy) return;
     state = state.copyWith(
@@ -146,7 +148,7 @@ class ChatNotifier extends Notifier<ChatState> {
       error: () => null,
     );
     await _save();
-    await _answer();
+    await _answer(spoken: spoken);
   }
 
   /// Asks the last unanswered question again after an error.
@@ -176,19 +178,58 @@ class ChatNotifier extends Notifier<ChatState> {
     }
   }
 
+  /// The chart summary the AI receives: planets, houses, dashas and today's
+  /// transits, never the name or birth details. Also used by the voice call.
+  Future<String> chartContext() async {
+    final profile = ref.read(activeProfileProvider);
+    if (profile == null) {
+      throw const AstrologerException('Add your birth details to consult Vaani.');
+    }
+    final bundle = await ref.read(kundliProvider.future);
+    if (bundle == null) {
+      throw const AstrologerException(
+        'Your Kundli is still being prepared. Please try again in a moment.',
+      );
+    }
+    TodaySky? today;
+    try {
+      today = await ref.read(todaySkyProvider.future);
+    } catch (_) {
+      today = null; // Transits are a bonus; answer from the birth chart alone.
+    }
+    return AstroContext.build(profile: profile, bundle: bundle, today: today);
+  }
+
+  /// Saves a question and answer from the natural-voice call, so the chat
+  /// shows them and later answers remember them.
+  Future<void> addVoiceTurn(String question, String answer) async {
+    final q = question.trim();
+    final a = answer.trim();
+    if (q.isEmpty || a.isEmpty || _profileId == null) return;
+    final now = DateTime.now();
+    state = state.copyWith(
+      messages: [
+        ...state.messages,
+        ChatTurn(fromUser: true, text: q, at: now),
+        ChatTurn(fromUser: false, text: a, at: now),
+      ],
+    );
+    await _save();
+  }
+
   Future<void> clear() async {
     if (state.busy) return;
     state = const ChatState();
     await _save();
   }
 
-  Future<void> _answer() async {
+  Future<void> _answer({bool spoken = false}) async {
     final backend = ref.read(astrologerBackendProvider);
     final profile = ref.read(activeProfileProvider);
     if (backend == null || profile == null) {
       state = state.copyWith(
         error: () => const AstrologerException(
-          'Add your Divya Kunji to consult Jyotish Guru.',
+          'Add your Divya Kunji to consult Vaani.',
           badKey: true,
         ),
       );
@@ -199,23 +240,7 @@ class ChatNotifier extends Notifier<ChatState> {
 
     var answer = '';
     try {
-      final bundle = await ref.read(kundliProvider.future);
-      if (bundle == null)
-        throw const AstrologerException(
-          'Your Kundli is still being prepared. Please try again in a moment.',
-        );
-      TodaySky? today;
-      try {
-        today = await ref.read(todaySkyProvider.future);
-      } catch (_) {
-        today =
-            null; // Transits are a bonus; answer from the birth chart alone.
-      }
-      final context = AstroContext.build(
-        profile: profile,
-        bundle: bundle,
-        today: today,
-      );
+      final context = await chartContext();
       // Answers the person reported are not sent back to the AI.
       final history = [
         for (final m in state.messages.sublist(0, state.messages.length - 1))
@@ -227,6 +252,7 @@ class ChatNotifier extends Notifier<ChatState> {
         chartContext: context,
         history: history,
         question: question,
+        spoken: spoken,
       )) {
         if (!ref.mounted || _profileId != profileId) return;
         answer = piece; // The whole answer so far.

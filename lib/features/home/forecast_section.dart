@@ -186,7 +186,7 @@ class _ForecastCard extends StatelessWidget {
             child: TextButton.icon(
               onPressed: onAsk,
               icon: Icon(Icons.auto_awesome, size: 18, color: c.gold),
-              label: Text('Ask Jyotish Guru about this', style: TextStyle(color: c.gold)),
+              label: Text('Ask Vaani about this', style: TextStyle(color: c.gold)),
             ),
           ),
           Text(

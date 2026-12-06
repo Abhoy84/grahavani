@@ -22,13 +22,16 @@ class FakeBackend implements AstrologerBackend {
   final contexts = <String>[];
   final histories = <List<ChatTurn>>[];
   final questions = <String>[];
+  final spoken = <bool>[];
 
   @override
   Stream<String> reply({
     required String chartContext,
     required List<ChatTurn> history,
     required String question,
+    bool spoken = false,
   }) {
+    this.spoken.add(spoken);
     contexts.add(chartContext);
     histories.add(history);
     questions.add(question);

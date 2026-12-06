@@ -13,9 +13,9 @@ The full project plan is in [docs/Vedic_Astrology_App_Plan.pdf](docs/Vedic_Astro
 
 ## Screenshots
 
-| Home: daily forecast | Kundli chart | Jyotish Guru (AI) |
+| Home: daily forecast | Kundli chart | Vaani (AI) |
 |---|---|---|
-| <img src="docs/screenshots/home-forecast.jpg" width="250" alt="Home screen with today's forecast"> | <img src="docs/screenshots/kundli-chart.jpg" width="250" alt="North Indian birth chart"> | <img src="docs/screenshots/jyotish-guru.jpg" width="250" alt="Jyotish Guru AI astrologer chat"> |
+| <img src="docs/screenshots/home-forecast.jpg" width="250" alt="Home screen with today's forecast"> | <img src="docs/screenshots/kundli-chart.jpg" width="250" alt="North Indian birth chart"> | <img src="docs/screenshots/jyotish-guru.jpg" width="250" alt="Vaani AI astrologer chat"> |
 
 | Panchang | Birth details | More |
 |---|---|---|
@@ -90,6 +90,53 @@ Users can report any AI reply; reports go to Firestore `ai_reports`. Without
 Firebase configured, the chat shows a "not connected" notice and the rest of the
 app works normally. Setup: [docs/FIREBASE_SETUP.md](docs/FIREBASE_SETUP.md).
 
+## Call Vaani (voice)
+
+The video-camera button on the Vaani tab opens a call screen with Vaani, an
+animated, illustrated woman Vedic astrologer (drawn in code, always labelled AI).
+Her name comes from Vak, the sacred speech of the Vedas, and echoes Grahavani,
+"voice of the planets". Both voices are free and use the same Divya Kunji (Gemini API key). On the first call the person chooses one;
+the call menu switches at any time.
+
+### Natural voice (recommended)
+
+- **Gemini Live** (WebSocket, `BidiGenerateContent`): the microphone streams 16 kHz
+  PCM and Vaani answers with a soft female voice (Achernar by default; Gentle,
+  Warm and Light voices in the call menu), streamed at 24 kHz, and is told to speak
+  softly and gently.
+- **Any language, automatically:** she hears the language the person speaks
+  (Hindi, Bengali, English, Hinglish...) and answers in it; no language picker.
+- **Interrupt by talking:** the server notices the person speaking and stops her;
+  playback is dropped at once. The echo-cancelling call microphone plus a loudness
+  gate keep her from interrupting herself on the speaker.
+- **Lips** follow the loudness of the audio actually playing.
+- **Live models** are tried best first (stable, newest, then previews); the
+  conversation is resumed on a new connection when the server rotates it.
+- **Fallback:** out of free quota, a rejected key or a lost connection switches the
+  call to the basic voice with a short notice. Questions and answers (from the live
+  transcripts) are saved in the chat.
+- Privacy: the person's **voice audio** goes to Google in this mode (the chart, not
+  the birth details, is in Vaani's instructions). On the free tier Google may use it
+  to improve its products; the choice screen says so.
+
+### Basic voice
+
+- **Listening:** the phone's speech recognition (`speech_to_text`), in English,
+  Hindi or Bengali (chosen on the call screen and remembered).
+- **Answering:** the same Gemini chat, chart and history, with a "spoken" flag that
+  asks for 2-5 short plain sentences. Questions and answers are saved in the chat.
+- **Speaking:** the phone's own voice (`flutter_tts`), sentence by sentence while the
+  answer is still being written; the voice language follows each sentence's script.
+- **Lips:** word events from the voice engine move the mouth; a gentle rhythm takes
+  over on engines that report no words. With "reduce motion" on, Vaani stays still.
+- Tap Vaani to interrupt; the mic button mutes; two silences in a row pause the call.
+
+Only text is sent to Gemini in this mode, never audio. The original plan is in
+[docs/Grahavani_Video_Call_Plan.pdf](docs/Grahavani_Video_Call_Plan.pdf).
+
+Neither voice has been tried on many phones yet: echo cancellation quality varies by
+device, so the barge-in threshold may need tuning.
+
 ## Accounts (optional)
 
 Everything works as a guest, with no account. Signing in with Google (Firebase
@@ -131,8 +178,8 @@ give the same reading every time:
 - **Year**: Jupiter, Saturn, Rahu/Ketu; sign changes, Sade Sati start/end, dasha changes.
 
 Favourable houses follow Phaladeepika. Sign changes and new/full moons are checked
-against Swiss Ephemeris (131 sign changes, 50 lunations; worst 2 minutes). "Ask Jyotish
-Guru about this" puts a question about the chosen period in the chat box; the person
+against Swiss Ephemeris (131 sign changes, 50 lunations; worst 2 minutes). "Ask Vaani
+about this" puts a question about the chosen period in the chat box; the person
 still presses Send.
 
 ## Finding the birth place

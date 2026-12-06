@@ -64,7 +64,7 @@ void main() {
       child: const GrahavaniApp(),
     ));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Guru'));
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Vaani')));
     await tester.pumpAndSettle();
   }
 
@@ -140,7 +140,7 @@ void main() {
     final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
     container.read(chatDraftProvider.notifier).set('How does this week look for me?');
 
-    await tester.tap(find.text('Guru'));
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Vaani')));
     await tester.pumpAndSettle();
 
     final field = tester.widget<TextField>(find.byType(TextField));

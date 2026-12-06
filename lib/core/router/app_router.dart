@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../data/providers.dart';
 import '../../features/account/account_screen.dart';
 import '../../features/account/sign_in_screen.dart';
+import '../../features/call/call_screen.dart';
 import '../../features/chat/chat_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/home/home_shell.dart';
@@ -28,6 +29,7 @@ abstract final class Routes {
   static const milan = '/milan';
   static const signIn = '/signin';
   static const account = '/account';
+  static const call = '/call';
   static String editProfile(String id) => '/profile/$id/edit';
 }
 
@@ -61,6 +63,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.milan, builder: (_, _) => const MilanScreen()),
       GoRoute(path: Routes.signIn, builder: (_, _) => const SignInScreen()),
       GoRoute(path: Routes.account, builder: (_, _) => const AccountScreen()),
+      GoRoute(path: Routes.call, builder: (_, _) => const CallScreen()),
       GoRoute(
         path: '/profile/:id/edit',
         builder: (_, state) => ProfileFormScreen(profileId: state.pathParameters['id']),

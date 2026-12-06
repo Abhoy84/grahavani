@@ -36,9 +36,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     ),
     (
       icon: Icons.chat_bubble_outline,
-      title: 'Ask Jyotish Guru',
+      title: 'Ask Vaani',
       text:
-          'Jyotish Guru, your AI Vedic astrologer, answers questions about '
+          'Vaani, your AI Vedic astrologer, answers questions about '
           'career, love and more from your own chart. Type or speak.',
     ),
   ];

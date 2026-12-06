@@ -130,9 +130,10 @@ class MoreScreen extends ConsumerWidget {
             leading: Icon(Icons.lock_outline),
             title: Text('Privacy'),
             subtitle: Text(
-              'Your birth details are stored only on this phone. Jyotish Guru sends Google '
+              'Your birth details are stored only on this phone. Vaani sends Google '
               'only your calculated chart, gender and questions, never your name, birth '
-              'date, time or place.',
+              'date, time or place. In a natural-voice call your voice is also sent to '
+              'Google to be understood.',
             ),
           ),
           const ListTile(
