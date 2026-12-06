@@ -99,4 +99,5 @@ abstract final class SettingKeys {
   static const callLanguage = 'callLanguage'; // en_IN | hi_IN | bn_IN
   static const callVoiceMode = 'callVoiceMode'; // natural | basic
   static const callVoiceName = 'callVoiceName'; // a Gemini voice, see VaaniVoice
+  static const vaaniLook = 'vaaniLook'; // realistic | illustrated
 }

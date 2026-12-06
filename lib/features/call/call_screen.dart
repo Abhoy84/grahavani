@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../widgets/cosmic/cosmic.dart';
 import 'call_controller.dart';
 import 'guru_avatar.dart';
+import 'vaani_portrait.dart';
 
 /// A voice call with Vaani that looks like a video call: the animated
 /// Vaani fills the screen, listens, thinks and answers out loud.
@@ -26,6 +27,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
   final _started = DateTime.now();
   Timer? _clock;
   bool _captions = true;
+  bool _portraitFailed = false;
 
   @override
   void initState() {
@@ -63,6 +65,10 @@ class _CallScreenState extends ConsumerState<CallScreen> {
     final c = Celestial.of(context);
     final notifier = ref.read(callProvider.notifier);
     final canSwitch = ref.watch(liveConnectorProvider) != null && call.mode != null;
+    final assets = ref.watch(vaaniAssetsProvider).value;
+    final look = ref.watch(vaaniLookProvider);
+    final hasRealistic = assets != null && assets.any && !_portraitFailed;
+    final animate = widget.animate && !MediaQuery.disableAnimationsOf(context);
 
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
@@ -95,7 +101,15 @@ class _CallScreenState extends ConsumerState<CallScreen> {
                           words: call.words,
                           level: call.level,
                           voiceLevel: call.mode == CallMode.natural ? call.voiceLevel : null,
-                          animate: widget.animate && !MediaQuery.disableAnimationsOf(context),
+                          animate: animate,
+                          portrait: hasRealistic && look == VaaniLook.realistic
+                              ? (pose) => VaaniPortrait(
+                                  assets: assets,
+                                  loudness: pose.phase == CallPhase.speaking ? (pose.voice ?? pose.mouth) : 0,
+                                  animate: animate,
+                                  onFailed: () => setState(() => _portraitFailed = true),
+                                )
+                              : null,
                         ),
                       ),
                     ),

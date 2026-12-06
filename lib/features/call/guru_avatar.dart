@@ -21,6 +21,7 @@ class GuruAvatar extends StatefulWidget {
     this.level = 0,
     this.voiceLevel,
     this.animate = true,
+    this.portrait,
   });
 
   final CallPhase phase;
@@ -33,6 +34,10 @@ class GuruAvatar extends StatefulWidget {
 
   /// False draws a still picture (tests, reduced motion).
   final bool animate;
+
+  /// Builds a realistic Vaani for the circle instead of the drawing, each
+  /// frame from the current pose; the halo and the call-state ring stay.
+  final Widget Function(GuruPose pose)? portrait;
 
   @override
   State<GuruAvatar> createState() => _GuruAvatarState();
@@ -91,7 +96,7 @@ class _GuruAvatarState extends State<GuruAvatar> with SingleTickerProviderStateM
     _sinceWord += dt;
     _wordPulse = math.max(0, _wordPulse - dt * 5.5);
     double target = 0;
-    final voice = widget.voiceLevel;
+    final voice = p.voice = widget.voiceLevel;
     if (widget.phase == CallPhase.speaking && voice != null) {
       // Natural voice: the lips follow the real loudness, with a little
       // syllable flutter so long vowels do not look frozen.
@@ -122,8 +127,45 @@ class _GuruAvatarState extends State<GuruAvatar> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     _pose.phase = widget.phase;
+    final portrait = widget.portrait;
+    final paint = CustomPaint(
+      painter: GuruPainter(_pose, figure: portrait == null),
+      child: const SizedBox.expand(),
+    );
+    if (portrait == null) return RepaintBoundary(child: paint);
     return RepaintBoundary(
-      child: CustomPaint(painter: GuruPainter(_pose), child: const SizedBox.expand()),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final s = math.min(box.maxWidth, box.maxHeight);
+          final r = s * GuruPainter.portraitRadius;
+          final centre = Offset(
+            (box.maxWidth - s) / 2 + s * GuruPainter.centre.dx,
+            (box.maxHeight - s) / 2 + s * GuruPainter.centre.dy,
+          );
+          return Stack(
+            children: [
+              Positioned.fill(child: paint),
+              Positioned(
+                left: centre.dx - r,
+                top: centre.dy - r,
+                width: r * 2,
+                height: r * 2,
+                child: Transform.scale(
+                  scale: 1 + _pose.breath * 0.006,
+                  child: DecoratedBox(
+                    position: DecorationPosition.foreground,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: GuruPainter.gold.withValues(alpha: 0.85), width: s * 0.006),
+                    ),
+                    child: ClipOval(child: portrait(_pose)),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }
@@ -136,14 +178,24 @@ class GuruPose {
   double blinkStart = -1;
   double eyeOpen = 1;
   double mouth = 0;
+
+  /// Loudness of the natural voice playing now; null for the basic voice.
+  double? voice;
   double lookUp = 0;
   double level = 0;
 }
 
 class GuruPainter extends CustomPainter {
-  GuruPainter(this.pose);
+  GuruPainter(this.pose, {this.figure = true});
 
   final GuruPose pose;
+
+  /// False paints only the halo and the ring, around a portrait.
+  final bool figure;
+
+  static const gold = _gold;
+  static const centre = Offset(0.5, 0.42);
+  static const portraitRadius = 0.36;
 
   static const _gold = Color(0xFFE8B754);
   static const _skin = Color(0xFFC98A5E);
@@ -161,6 +213,10 @@ class GuruPainter extends CustomPainter {
     canvas.scale(s);
     _halo(canvas);
     _ring(canvas);
+    if (!figure) {
+      canvas.restore();
+      return;
+    }
     canvas.save();
     canvas.translate(0, pose.breath * 0.004);
     _robeAndMala(canvas);

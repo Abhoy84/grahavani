@@ -97,7 +97,10 @@ app works normally. Setup: [docs/FIREBASE_SETUP.md](docs/FIREBASE_SETUP.md).
 The video-camera button on the Vaani tab opens a call screen with Vaani, an
 animated, illustrated woman Vedic astrologer (drawn in code, always labelled AI).
 Her name comes from Vak, the sacred speech of the Vedas, and echoes Grahavani,
-"voice of the planets". Both voices are free and use the same Divya Kunji (Gemini API key). On the first call the person chooses one;
+"voice of the planets". In More > Settings, "Vaani's look in calls" can switch
+her to a realistic woman (`assets/vaani/`, see its README): a calm video loop, with real
+mouth shapes that follow the loudness of her voice and the movement of her head while
+she speaks. The illustration is the default. Both voices are free and use the same Divya Kunji (Gemini API key). On the first call the person chooses one;
 the call menu switches at any time.
 
 ### Natural voice (recommended)

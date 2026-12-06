@@ -44,8 +44,7 @@ void main() {
     // A saved conversation, so no network or AI is involved.
     await store.saveChat('p1', [
       ChatTurn(fromUser: true, text: 'How is my health?', at: DateTime.utc(2026, 11, 27, 5)).toJson(),
-      ChatTurn(fromUser: false, text: 'Take care of your sleep.', at: DateTime.utc(2026, 11, 27, 5, 1))
-          .toJson(),
+      ChatTurn(fromUser: false, text: 'Take care of your sleep.', at: DateTime.utc(2026, 11, 27, 5, 1)).toJson(),
     ]);
     reports = _Reports();
   });
@@ -55,14 +54,16 @@ void main() {
   Future<void> openChat(WidgetTester tester) async {
     await tester.binding.setSurfaceSize(const Size(420, 1800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        localStoreProvider.overrideWithValue(store),
-        aiReportServiceProvider.overrideWithValue(reports),
-        ephemerisProvider.overrideWith((ref) async => eph),
-      ],
-      child: const GrahavaniApp(),
-    ));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          localStoreProvider.overrideWithValue(store),
+          aiReportServiceProvider.overrideWithValue(reports),
+          ephemerisProvider.overrideWith((ref) async => eph),
+        ],
+        child: const GrahavaniApp(),
+      ),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Vaani')));
     await tester.pumpAndSettle();
@@ -101,8 +102,7 @@ void main() {
     expect(find.text('Report'), findsNothing);
   });
 
-  testWidgets('when the report cannot be sent the answer is still hidden and the person is told',
-      (tester) async {
+  testWidgets('when the report cannot be sent the answer is still hidden and the person is told', (tester) async {
     reports.fail = true;
     await openChat(tester);
     await tester.tap(find.text('Report'));
@@ -128,14 +128,16 @@ void main() {
   testWidgets('a question handed over from Home appears in the chat box, unsent', (tester) async {
     await tester.binding.setSurfaceSize(const Size(420, 1800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        localStoreProvider.overrideWithValue(store),
-        aiReportServiceProvider.overrideWithValue(reports),
-        ephemerisProvider.overrideWith((ref) async => eph),
-      ],
-      child: const GrahavaniApp(),
-    ));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          localStoreProvider.overrideWithValue(store),
+          aiReportServiceProvider.overrideWithValue(reports),
+          ephemerisProvider.overrideWith((ref) async => eph),
+        ],
+        child: const GrahavaniApp(),
+      ),
+    );
     await tester.pumpAndSettle();
     final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
     container.read(chatDraftProvider.notifier).set('How does this week look for me?');

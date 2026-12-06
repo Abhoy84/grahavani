@@ -80,12 +80,14 @@ void main() {
   });
 
   ProviderContainer container(AstrologerBackend? backend) {
-    final c = ProviderContainer(overrides: [
-      localStoreProvider.overrideWithValue(store),
-      astrologerBackendProvider.overrideWithValue(backend),
-      aiReportServiceProvider.overrideWithValue(reports),
-      ephemerisProvider.overrideWith((ref) async => eph),
-    ]);
+    final c = ProviderContainer(
+      overrides: [
+        localStoreProvider.overrideWithValue(store),
+        astrologerBackendProvider.overrideWithValue(backend),
+        aiReportServiceProvider.overrideWithValue(reports),
+        ephemerisProvider.overrideWith((ref) async => eph),
+      ],
+    );
     addTearDown(c.dispose);
     return c;
   }
@@ -127,9 +129,9 @@ void main() {
   });
 
   test('an error keeps the question and retry answers it', () async {
-    final backend = FakeBackend((i) => i == 0
-        ? Stream.error(const AstrologerException(AstrologerMessages.offline))
-        : _answer('Back online.'));
+    final backend = FakeBackend(
+      (i) => i == 0 ? Stream.error(const AstrologerException(AstrologerMessages.offline)) : _answer('Back online.'),
+    );
     final c = container(backend);
     final n = c.read(chatProvider.notifier);
 
@@ -180,8 +182,7 @@ void main() {
     await c1.read(chatProvider.notifier).send('Do you remember?');
 
     final c2 = container(FakeBackend((_) => _answer('unused')));
-    expect(c2.read(chatProvider).messages.map((m) => m.text),
-        ['Do you remember?', 'Remember me.']);
+    expect(c2.read(chatProvider).messages.map((m) => m.text), ['Do you remember?', 'Remember me.']);
 
     await c2.read(chatProvider.notifier).clear();
     expect(c2.read(chatProvider).messages, isEmpty);
@@ -248,11 +249,13 @@ void main() {
     });
 
     test('Firebase not configured: the unavailable service fails, the answer is hidden', () async {
-      final c = ProviderContainer(overrides: [
-        localStoreProvider.overrideWithValue(store),
-        astrologerBackendProvider.overrideWithValue(FakeBackend((_) => _answer('Some answer.'))),
-        ephemerisProvider.overrideWith((ref) async => eph),
-      ]);
+      final c = ProviderContainer(
+        overrides: [
+          localStoreProvider.overrideWithValue(store),
+          astrologerBackendProvider.overrideWithValue(FakeBackend((_) => _answer('Some answer.'))),
+          ephemerisProvider.overrideWith((ref) async => eph),
+        ],
+      );
       addTearDown(c.dispose);
       final n = c.read(chatProvider.notifier);
       await n.send('Hello');

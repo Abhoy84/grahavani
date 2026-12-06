@@ -11,6 +11,7 @@ import 'package:grahavani/data/geo/timezone_service.dart';
 import 'package:grahavani/data/kundli_providers.dart';
 import 'package:grahavani/data/providers.dart';
 import 'package:grahavani/features/call/call_controller.dart';
+import 'package:grahavani/features/call/vaani_portrait.dart';
 import 'package:grahavani/services/call/live_link.dart';
 import 'package:hive_ce/hive_ce.dart';
 
@@ -167,5 +168,35 @@ void main() {
     await tester.tap(find.byIcon(Icons.call_end_rounded));
     await tester.pumpAndSettle();
     expect(find.text('আমার বিয়ে কবে?', findRichText: true), findsOneWidget, reason: 'saved in the chat');
+  });
+  testWidgets('Vaani is illustrated unless realistic is chosen in More > Settings', (tester) async {
+    await openCall(tester, ears: FakeEars(), voice: FakeVoice(), backend: FakeBackend((_) => const Stream.empty()));
+    expect(find.byType(VaaniPortrait), findsNothing);
+  });
+
+  testWidgets('choosing realistic in More > Settings shows the realistic Vaani in calls', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(420, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          localStoreProvider.overrideWithValue(store),
+          aiReportServiceProvider.overrideWithValue(FakeReports()),
+          ephemerisProvider.overrideWith((ref) async => eph),
+        ],
+        child: const GrahavaniApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('More')));
+    await tester.pumpAndSettle();
+    expect(find.text("Vaani's look in calls"), findsOneWidget);
+    await tester.tap(find.text('Realistic'));
+    await tester.pumpAndSettle();
+    expect(store.getSetting<String>(SettingKeys.vaaniLook), 'realistic');
+    await tester.pumpWidget(const SizedBox());
+
+    await openCall(tester, ears: FakeEars(), voice: FakeVoice(), backend: FakeBackend((_) => const Stream.empty()));
+    expect(find.byType(VaaniPortrait), findsOneWidget);
   });
 }

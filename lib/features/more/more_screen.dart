@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../data/auth_providers.dart';
 import '../../data/chat_providers.dart';
 import '../../data/providers.dart';
+import '../call/vaani_portrait.dart';
 import '../chat/chat_screen.dart';
 import '../../widgets/cosmic/cosmic.dart';
 
@@ -33,8 +34,7 @@ class MoreScreen extends ConsumerWidget {
                 _FeatureCard(
                   glyph: '☾',
                   title: 'Panchang',
-                  subtitle:
-                      'Tithi, nakshatra, Rahu Kaal, Choghadiya for any day',
+                  subtitle: 'Tithi, nakshatra, Rahu Kaal, Choghadiya for any day',
                   onTap: () => context.push(Routes.panchang),
                 ),
                 const SizedBox(height: 10),
@@ -47,15 +47,9 @@ class MoreScreen extends ConsumerWidget {
               ],
             ),
           ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
-            child: GoldCaption('Account'),
-          ),
+          const Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 0), child: GoldCaption('Account')),
           const _AccountTile(),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
-            child: GoldCaption('Settings'),
-          ),
+          const Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 0), child: GoldCaption('Settings')),
           ListTile(
             leading: const Icon(Icons.grid_view_outlined),
             title: const Text('Chart style'),
@@ -69,29 +63,38 @@ class MoreScreen extends ConsumerWidget {
               onSelectionChanged: (s) => notifier.setChartStyle(s.first),
             ),
           ),
+          if (ref.watch(vaaniAssetsProvider).value?.any ?? false)
+            ListTile(
+              leading: const Icon(Icons.face_retouching_natural_outlined),
+              title: const Text("Vaani's look in calls"),
+              subtitle: Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: SegmentedButton<VaaniLook>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(value: VaaniLook.illustrated, label: Text('Illustrated')),
+                      ButtonSegment(value: VaaniLook.realistic, label: Text('Realistic')),
+                    ],
+                    selected: {ref.watch(vaaniLookProvider)},
+                    onSelectionChanged: (s) => ref.read(vaaniLookProvider.notifier).set(s.first),
+                  ),
+                ),
+              ),
+            ),
           ListTile(
             leading: const Icon(Icons.dark_mode_outlined),
             title: const Text('Theme'),
             trailing: DropdownButton<ThemeMode>(
               value: settings.themeMode,
               underline: const SizedBox.shrink(),
-              dropdownColor: c.isDark
-                  ? const Color(0xFF1C1842)
-                  : AppColors.parchment,
+              dropdownColor: c.isDark ? const Color(0xFF1C1842) : AppColors.parchment,
               onChanged: (m) => m == null ? null : notifier.setThemeMode(m),
               items: const [
-                DropdownMenuItem(
-                  value: ThemeMode.dark,
-                  child: Text('Cosmic night'),
-                ),
-                DropdownMenuItem(
-                  value: ThemeMode.light,
-                  child: Text('Parchment'),
-                ),
-                DropdownMenuItem(
-                  value: ThemeMode.system,
-                  child: Text('System'),
-                ),
+                DropdownMenuItem(value: ThemeMode.dark, child: Text('Cosmic night')),
+                DropdownMenuItem(value: ThemeMode.light, child: Text('Parchment')),
+                DropdownMenuItem(value: ThemeMode.system, child: Text('System')),
               ],
             ),
           ),
@@ -110,10 +113,7 @@ class MoreScreen extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => showApiKeyDialog(context, ref),
           ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
-            child: GoldCaption('About'),
-          ),
+          const Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 0), child: GoldCaption('About')),
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: const Text('About ${AppInfo.name}'),
@@ -122,8 +122,7 @@ class MoreScreen extends ConsumerWidget {
               context: context,
               applicationName: AppInfo.name,
               applicationVersion: AppInfo.version,
-              applicationLegalese:
-                  '${AppInfo.disclaimer}\n\n${AppInfo.geonamesCredit}',
+              applicationLegalese: '${AppInfo.disclaimer}\n\n${AppInfo.geonamesCredit}',
             ),
           ),
           const ListTile(
@@ -188,12 +187,7 @@ class _AccountTile extends ConsumerWidget {
 }
 
 class _FeatureCard extends StatelessWidget {
-  const _FeatureCard({
-    required this.glyph,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
+  const _FeatureCard({required this.glyph, required this.title, required this.subtitle, required this.onTap});
 
   final String glyph;
   final String title;
@@ -217,10 +211,7 @@ class _FeatureCard extends StatelessWidget {
               color: c.gold.withValues(alpha: 0.12),
               border: Border.all(color: c.gold.withValues(alpha: 0.6)),
             ),
-            child: Text(
-              glyph,
-              style: TextStyle(color: c.gold, fontSize: 20, height: 1),
-            ),
+            child: Text(glyph, style: TextStyle(color: c.gold, fontSize: 20, height: 1)),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -237,10 +228,7 @@ class _FeatureCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: TextStyle(color: c.muted, fontSize: 12.5),
-                ),
+                Text(subtitle, style: TextStyle(color: c.muted, fontSize: 12.5)),
               ],
             ),
           ),
