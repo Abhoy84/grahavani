@@ -26,7 +26,7 @@ The full project plan is in [docs/Vedic_Astrology_App_Plan.pdf](docs/Vedic_Astro
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Foundation: theme, navigation, onboarding, birth details form, offline city + historical time zone search, saved profiles | Done |
-| 2 | Calculation engine: planets, Lagna, nakshatras, D1/D9, Vimshottari Dasha | Done |
+| 2 | Calculation engine: planets, Lagna, nakshatras, all 16 divisional charts (D1-D60), Vimshottari Dasha | Done |
 | 3 | Kundli screens: North/South charts, planet table, dasha timeline, birth Panchang, Avakhada | Done |
 | 4 | AI Astrologer chat (Gemini free tier via Firebase AI Logic), voice input | Done (needs Firebase setup, see docs/FIREBASE_SETUP.md) |
 | 5 | Call Vaani: live voice call with animated avatar, Gemini Live natural voice (Achernar, barge-in, auto-language) and device-based basic voice | Done |
@@ -77,6 +77,11 @@ Tests compare the engine with Swiss Ephemeris (`tools/gen_reference.py` writes
 `test/fixtures/reference.json`; used on the developer machine only, never
 shipped in the app): planets within 3-4 arcseconds, ascendant within 6, plus 12
 full charts including Vimshottari dasha dates from an independent implementation.
+
+Divisional charts: all 16 of the Shodashvarga (D1, D2, D3, D4, D7, D9, D10, D12, D16, D20,
+D24, D27, D30, D40, D45, D60) with the Parashara rules (D2 Sun/Moon hora, D30 unequal
+Trimsamsa), plus the Moon chart. Exalted/debilitated marks follow the sign in each chart.
+Charts from D16 up note how exact the birth time must be (D60 changes every ~2 minutes).
 
 To regenerate the data: `pip install numpy skyfield pyswisseph tzdata`, download
 `de440s.bsp` from NASA NAIF, then run the scripts in `tools/`.

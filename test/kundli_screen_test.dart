@@ -117,15 +117,28 @@ void main() {
     await tester.tap(find.text('Charts'));
     await tester.pumpAndSettle();
 
+    // All 16 divisional charts and the Moon chart.
+    for (final code in [
+      'D1', 'Moon', 'D2', 'D3', 'D4', 'D7', 'D9', 'D10', 'D12', //
+      'D16', 'D20', 'D24', 'D27', 'D30', 'D40', 'D45', 'D60',
+    ]) {
+      expect(find.text(code), findsOneWidget, reason: code);
+    }
     expect(find.text('Lagna (D1)'), findsOneWidget);
-    expect(find.text('Navamsa (D9)'), findsOneWidget);
-    expect(find.text('Moon chart'), findsOneWidget);
     expect(find.text('North Indian'), findsOneWidget);
     expect(find.byType(ChartView), findsOneWidget);
+    expect(find.textContaining('Needs an exact birth time'), findsNothing);
 
-    await tester.tap(find.text('Navamsa (D9)'));
+    await tester.tap(find.text('D9'));
     await tester.pumpAndSettle();
-    expect(find.text('Marriage & dharma chart'), findsOneWidget);
+    expect(find.text('Navamsa (D9)'), findsOneWidget);
+    expect(find.text('Marriage and dharma'), findsOneWidget);
+    expect(find.text('Degrees within each Navamsa sign.'), findsOneWidget);
+
+    await tester.tap(find.text('D60'));
+    await tester.pumpAndSettle();
+    expect(find.text('Shashtiamsa (D60)'), findsOneWidget);
+    expect(find.textContaining('changes about every 2 minutes'), findsOneWidget);
 
     // Saving the setting writes to disk, which needs the real event loop.
     await tester.runAsync(() => tester.tap(find.text('South Indian')));
@@ -152,6 +165,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Moon chart'), findsOneWidget);
     expect(find.text('Lagna (D1)'), findsNothing);
+    expect(find.text('D9'), findsNothing);
   });
 
   Finder tab(String label) =>

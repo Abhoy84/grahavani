@@ -42,27 +42,25 @@ class _ChartsTabState extends ConsumerState<ChartsTab> {
           ),
           const SizedBox(height: 12),
         ],
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final k in kinds)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(k.label),
-                    selected: k == kind,
-                    showCheckmark: false,
-                    labelStyle: TextStyle(
-                      color: k == kind ? c.gold : c.text,
-                      fontWeight: FontWeight.w700,
-                    ),
-                    side: BorderSide(color: k == kind ? c.gold : c.cardBorder),
-                    onSelected: (_) => setState(() => _kind = k),
-                  ),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final k in kinds)
+              ChoiceChip(
+                label: Text(k.short),
+                tooltip: k.label,
+                selected: k == kind,
+                showCheckmark: false,
+                visualDensity: VisualDensity.compact,
+                labelStyle: TextStyle(
+                  color: k == kind ? c.gold : c.text,
+                  fontWeight: FontWeight.w700,
                 ),
-            ],
-          ),
+                side: BorderSide(color: k == kind ? c.gold : c.cardBorder),
+                onSelected: (_) => setState(() => _kind = k),
+              ),
+          ],
         ),
         const SizedBox(height: 12),
         SegmentedButton<ChartStyle>(
@@ -86,7 +84,8 @@ class _ChartsTabState extends ConsumerState<ChartsTab> {
               _MarkLegend(dark: c.isDark),
               const SizedBox(height: 10),
               Text(
-                kind.description,
+                kind.label,
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   color: c.gold,
                   fontFamily: AppTheme.serif,
@@ -95,6 +94,21 @@ class _ChartsTabState extends ConsumerState<ChartsTab> {
                   letterSpacing: 0.4,
                 ),
               ),
+              const SizedBox(height: 2),
+              Text(
+                kind.description,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: c.text, fontSize: 13),
+              ),
+              if (kind.varga case final v? when v.lagnaMinutes <= 8) ...[
+                const SizedBox(height: 6),
+                Text(
+                  'Needs an exact birth time: the Lagna of this chart changes '
+                  'about every ${v.lagnaMinutes} minutes of birth time.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: c.muted, fontSize: 12, height: 1.35),
+                ),
+              ],
             ],
           ),
         ),
@@ -285,11 +299,11 @@ class _DegreeCard extends StatelessWidget {
                 ],
               ),
             ),
-          if (contents.kind == ChartKind.navamsa)
+          if (contents.kind.varga case final v? when v.parts > 1)
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
-                'Degrees within each navamsa sign.',
+                'Degrees within each ${v.name} sign.',
                 style: TextStyle(color: c.muted, fontSize: 12),
               ),
             ),

@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grahavani/astro/chart_layout.dart';
 import 'package:grahavani/astro/constants.dart';
+import 'package:grahavani/astro/dignity.dart';
+import 'package:grahavani/astro/divisional.dart';
 import 'package:grahavani/astro/ephemeris/ephemeris.dart';
 import 'package:grahavani/astro/kundli.dart';
 
@@ -75,5 +77,34 @@ void main() {
     expect(ChartBuilder.build(noTime, ChartKind.navamsa), isNull);
     expect(ChartBuilder.build(noTime, ChartKind.moon), isNotNull);
     expect(ChartBuilder.available(k), ChartKind.values);
+  });
+  test('every divisional chart, D1 to D60, places the Lagna and all nine grahas', () {
+    final vargas = [for (final kind in ChartKind.values) ?kind.varga];
+    expect(vargas, Varga.values, reason: 'all 16, in order');
+    for (final kind in ChartKind.values) {
+      final v = kind.varga;
+      if (v == null) continue; // the Moon chart has no Lagna
+      final c = ChartBuilder.build(k, kind)!;
+      expect(allLabels(c), {'Asc', ...Graha.values.map((g) => g.abbr)}, reason: kind.label);
+      expect(c.signs.fold<int>(0, (n, s) => n + s.length), 10, reason: kind.label);
+      expect(c.ascendantSign, v.signOf(k.lagnaLongitude!), reason: kind.label);
+      for (final p in k.planets) {
+        final sign = v.signOf(p.longitude);
+        final item = c.signs[sign].singleWhere((i) => i.graha == p.graha);
+        expect(item.degree, closeTo(v.degreeOf(p.longitude), 1e-9));
+        // Exalted and debilitated follow the sign in this chart.
+        expect(item.marks.contains(PlanetMark.exalted), DignityTable.of(p.graha, sign) == Dignity.exalted);
+        expect(item.marks.contains(PlanetMark.debilitated), DignityTable.of(p.graha, sign) == Dignity.debilitated);
+      }
+    }
+  });
+
+  test('chart names', () {
+    expect(ChartKind.rashi.label, 'Lagna (D1)');
+    expect(ChartKind.moon.label, 'Moon chart');
+    expect(ChartKind.moon.short, 'Moon');
+    expect(ChartKind.dasamsa.label, 'Dasamsa (D10)');
+    expect(ChartKind.shashtiamsa.short, 'D60');
+    expect(ChartKind.dasamsa.description, 'Career and status');
   });
 }
